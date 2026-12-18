@@ -113,13 +113,47 @@ class Matrice_Carre(Matrice):
     
     @cached_property
     def det(self):
+        if self.est_triangulaire:
+            product = 1
+            for i in range(self.nb_lignes):
+                product = product * self.matrice_liste[i][i]
+            return product
     #on appelle la fonction qui prend la liste caracteristique de la matrice
         return determinant_func(self.matrice_liste)
     
     @cached_property
+    def est_inversible(self):
+        if self.det == 0:
+            return False
+        else:
+            return True
+    
+    @cached_property
+    def est_triangulaire(self):
+        for i in range(self.nb_lignes):
+            if all(x == 0 for x in self.matrice_liste[i][(i+1):]):
+                upper_triangulaire = True
+            else:
+                upper_triangulaire = False
+                break
+            
+        for i in range(self.nb_lignes):
+            if all(x == 0 for x in self.matrice_liste[i][:i]):
+                lower_triangulaire = True
+            else:
+                lower_triangulaire = False
+                break
+        
+        if upper_triangulaire or lower_triangulaire:
+            return True
+        else:
+            return False
+    
+        
+    @cached_property
     def inv(self):
         inv_A = inverse_func(self.matrice_liste,self.det)
-        if inv_A == None:
+        if not self.est_inversible:
             return None
         else:
             resultat = Matrice_Carre(inv_A)
@@ -138,11 +172,23 @@ class Matrice_Carre(Matrice):
             return matrice_pow
         
         else:
-            if self.inv != None:
+            if self.est_inversible:
                 return (self.inv)**n #c'est juste (A-1)^n
             else:
                 return None
-
+            
+    '''
+    Factorisation LU, on fait un attribue L et U. Le U devient simplement le row reduction.
+    On va juste définire LU pour une matrice carrée inversible pour l'instant, puisque pour l'instant on utilise LU pour determinant et inv
+    '''
+    
+    @cached_property
+    def U(self):
+        pass
+    
+    @cached_property
+    def L(self):
+        pass
    
 '''
 Les fonctions prennent des listes régulières en arguments, et retournes des listes régulières
@@ -181,13 +227,29 @@ def transposer_func(matrice):
         matrice_trans.append(ligne)
     return matrice_trans
 
+'''Row operations'''
+'''Modifie directement la liste passée en entrer'''
+def row_combination_func(matrice,ligne_to_mod_position,ligne_position,k):
+    #k: factor  |   ligne_position: ligne ajouter   |   ligne_to_mod_position: ligne qui est remplacer
+    for i in range(len(matrice[ligne_to_mod_position])):
+        matrice[ligne_to_mod_position][i] = matrice[ligne_to_mod_position][i] + matrice[ligne_position][i]*k
+
+def row_mult_factork_func(matrice, ligne_position, k):
+    for i in range(len(matrice[ligne_position])):
+        matrice[ligne_position][i] = matrice[ligne_position][i]*k
+
+def row_switch_func(matrice, ligne1_position, ligne2_position):
+    matrice[ligne1_position], matrice[ligne2_position] = matrice[ligne2_position], matrice[ligne1_position]
+
+
 '''
 Fonctions avec gauss et factorisation LU (O(n^m))
 Note:
 On nomme les fonctions pareils comme ça on n'a pas besoin de changer les classes dépendament des méthodes utilisers
 Simplement changer changer quel section est mis en commentaire
+'''
 
-
+'''
 def determinant_func(matrice):
     
 def inverse_func(matrice,determinant):
@@ -252,21 +314,51 @@ X = [
     [4, 0, 2, 6, 4, 2, 6, 2, 1]
 ]
 
+Y =[
+    [2,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0],
+    [7, -3,  0,  0,  0,  0,  0,  0,  0,  0,  0],
+    [4,  8,  4,  0,  0,  0,  0,  0,  0,  0,  0],
+    [9, -2,  5,  1,  0,  0,  0,  0,  0,  0,  0],
+    [3,  6, -7,  8,  5,  0,  0,  0,  0,  0,  0],
+    [1,  4,  9, -3,  7, -2,  0,  0,  0,  0,  0],
+    [8, -5,  2,  6,  3,  4,  3,  0,  0,  0,  0],
+    [6,  3, -1,  7,  9, -8,  5,  2,  0,  0,  0],
+    [5,  7,  8, -4,  2,  6, -3,  9,  1,  0,  0],
+    [2, -6,  3,  5,  8,  1,  7, -4,  6,  4,  0],
+    [9,  1, -5,  4, -7,  3,  8,  6, -2,  5,  2]
+]
+Z = [
+    [ 7, -3,  4,  8,  2, -6,  9,  1,  5, -2,  3],
+    [ 2,  8, -5,  3,  7,  4, -1,  6,  9,  2, -8],
+    [ 9,  1,  6, -4,  5,  8,  3, -7,  2,  4,  1],
+    [-3,  7,  2,  9, -6,  1,  5,  8, -4,  3,  6],
+    [ 5,  4, -8,  2,  1,  7, -3,  9,  6, -5,  4],
+    [ 8, -2,  3,  6,  9, -4,  7,  5,  1,  8, -7],
+    [ 1,  9,  7, -5,  3,  2,  6, -8,  4,  7,  5],
+    [-6,  5,  8,  1, -2,  9,  4,  3, -7,  6,  2],
+    [ 4,  3, -1,  7,  8,  5, -9,  2,  3, -4,  8],
+    [ 6, -7,  9,  4,  5, -3,  2,  8,  7,  1, -6],
+    [-2,  6,  5, -8,  4,  3,  1,  7, -5,  9,  2]
+]
+
 B = [[1,2],[4,5],[7,8]]
 A =[[7,-3,4],[2,8,-5],[10,1,-2]]
+C =[[1,1,1],[2,3,2],[1,1,2]]
+D = [[1,0,0],[1,1,0],[1,1,1]]
+E = [[1,1,1],[0,1,1],[0,0,1]]
 
-B = Matrice(B)
+C = Matrice(C)
 A = Matrice(A)
+D = Matrice(D)
+E = Matrice(E)
+Y = Matrice(Y)
+Z = Matrice(Z)
 
-print(type(A))
-print(type(B))
+print(Y)
+print(Y.det)
 
-print(B)
-print(A)
-print(A*B)
-print(B*A)
 
-print(Scalar(-3)*B)
+
 
 
 
