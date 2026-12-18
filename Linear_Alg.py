@@ -85,19 +85,24 @@ class Matrice_Carre:
                     ligne_temp.append(total)
                 matrice_mult.append(ligne_temp)
             
-            '''rajouter des infos sur la matrice calculer'''
-                
-            return Matrice_Carre(matrice_mult)
+            A = Matrice_Carre(matrice_mult) #on crée l'objet matrice
+            if "det" in self.__dict__ and "det" in objet_2.__dict__: #on trickshot le calcule juste si c'est déja en mémoire
+                A.det = self.det * objet_2.det
+    
+            return A
         
         return "Mult not defined"
     
     def __pow__(self,n):
-        matrice_pow = identity_maker_func
+        matrice_pow = Matrice_Carre(identity_maker_func(self.dimension))
         if n > 0:
             for i in range(n):
                 matrice_pow = matrice_pow*self
+            return matrice_pow
+        
         elif n == 0:
             return matrice_pow
+        
         else:
             if self.inv != None:
                 return (self.inv)**n #c'est juste (A-1)^n
@@ -122,6 +127,7 @@ on réserve tout operation directe pour la classe
 '''
 '''
 Cette fonction est inutile
+mettre number_theory dans le folder pour utiliser...
 def transformer_matrice_carre(liste): 
     if number_theory.nmb_divisors(len(liste))%2 != 0:
         x = int(np.sqrt(len(liste))) #changer pour ma propre fonction plus tard
@@ -140,7 +146,16 @@ def identity_maker_func(dim):
         une_ligne[i] = 1
         identity.append(une_ligne)
     return identity
-        
+
+def transposer_func(matrice):
+    matrice_trans = []
+    for y in range(len(matrice[0])):
+        ligne = []
+        for x in range(len(matrice)):
+            ligne.append(matrice[x][y])
+        matrice_trans.append(ligne)
+    return matrice_trans
+
 def determinant_func(matrice):
     if len(matrice) == 1:
         return matrice[0][0]
@@ -160,15 +175,6 @@ def cof_func(i,j,matrice):
         new_y.pop(j)
         Mij.append(new_y)
     return (-1)**(i+j+2) * determinant_func(Mij)
-
-def transposer_func(matrice):
-    matrice_trans = []
-    for y in range(len(matrice[0])):
-        ligne = []
-        for x in range(len(matrice)):
-            ligne.append(matrice[x][y])
-        matrice_trans.append(ligne)
-    return matrice_trans
 
 def matrice_cof_func(matrice):
     cof_A = []
@@ -207,12 +213,11 @@ A =[[7,-3,4],[2,8,-5],[9,1,6]]
 
 B = Matrice_Carre(B)
 A = Matrice_Carre(A)
+X = Matrice_Carre(X)
 
-
-print(B)
-print(A)
-
-print(B-A)
+print(X.det)
+print(X**3)
+print((X**3).det)
 
 
 
