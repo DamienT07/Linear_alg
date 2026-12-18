@@ -8,23 +8,112 @@ class Scalar:
             self.valeur = valeur
     
     def __mul__(self, objet_2):
-        if isinstance(objet_2, Matrice_Carre):
+        if isinstance(objet_2, Matrice):
             return objet_2 * self
         return "Mult not defined"
         
-
-class Matrice_Carre:
+class Matrice:
     '''
     Si c'est un calcule qui retourne un matrice, c'est une méthode.
     sinon, c'est un attribue
     par contre on utilise pas les parenthèse, a cause de @cached_property
     '''
+    def __new__(cls, liste): #avant init, on vérifie comment la matrice doit être initialiser
+        if cls is Matrice and liste and len(liste) == len(liste[0]): 
+            return super().__new__(Matrice_Carre)
+        
+        return super().__new__(cls)
+    
     def __init__(self,liste):
         self.matrice_liste = liste
-        self.dimension = len(liste)
+        self.nb_lignes = len(liste)
+        self.nb_colonnes = len(liste[0])
+        self.dimension = (self.nb_lignes, self.nb_colonnes)
+        
+    def __add__(self,matrice2):
+        if isinstance(matrice2, Matrice) and self.dimension == matrice2.dimension: #doit être exactement pareil
+            matrice_add = []
+            for i in range(self.nb_lignes):
+                ligne_add = []
+                for j in range(self.nb_colonnes):
+                    ligne_add.append(self.matrice_liste[i][j] + matrice2.matrice_liste[i][j]) #add chaque entrer
+                matrice_add.append(ligne_add)
+            return Matrice(matrice_add)
+        return "Addition not defined"
+    
+    def __sub__(self, matrice2):
+        return self + matrice2 * Scalar(-1)
+    
+    def __neg__(self):
+        return self * Scalar(-1)
+    
+    def __mul__(self,objet_2):
+        if isinstance(objet_2, Scalar):
+            matrice_add = []
+            
+            for i in range(self.nb_lignes):
+                ligne_temp = []
+                for j in range(self.nb_colonnes):
+                    ligne_temp.append(self.matrice_liste[i][j] * objet_2.valeur)
+                matrice_add.append(ligne_temp)
+                
+            return Matrice(matrice_add)
+        
+        if isinstance(objet_2, Matrice) and self.nb_colonnes == objet_2.nb_lignes: #condition pour multiplication de matrice
+            #multiplication a la cegep
+            matrice_mult = []
+            
+            for i in range(self.nb_lignes):
+                ligne_temp = []
+                for j in range(objet_2.nb_colonnes):
+                    total = 0
+                    for k in range(self.nb_colonnes):
+                        #longueur commune k, pour une entrée on parcours les entrées de la ligne de l'objet de gauche et colonne de objet de droite
+                        total = total + (self.matrice_liste[i][k] * objet_2.matrice_liste[k][j])
+                    ligne_temp.append(total)
+                matrice_mult.append(ligne_temp)
+            
+            return Matrice(matrice_mult) 
+        
+        return "Mult not defined"
+    
+    def __pow__(self,n):
+        return "Power not defined"
+    
+    #pas d'inverse ni de determinant pour une matrice en général
+    @cached_property
+    def det(self):
+        return "Determinant not defined"
+    
+    @cached_property
+    def inv(self):
+        return "inverse not defined"
+    
+    @cached_property
+    def trans(self):
+        resultat = Matrice(transposer_func(self.matrice_liste))
+        resultat.trans = self
+        return resultat
+    
+    def __repr__(self):
+        ligne_string = ""
+        for ligne in self.matrice_liste:
+            ligne_string = ligne_string + "("
+            for element in ligne:
+                ligne_string = ligne_string + f"{element:8.2f}"
+            ligne_string = ligne_string + ") \n"
+        return ligne_string
+
+class Matrice_Carre(Matrice):
+    def __init__(self,liste):
+        self.matrice_liste = liste
+        self.nb_lignes = len(liste)
+        self.nb_colonnes = self.nb_lignes
+        self.dimension = (self.nb_lignes, self.nb_colonnes)
     
     @cached_property
     def det(self):
+    #on appelle la fonction qui prend la liste caracteristique de la matrice
         return determinant_func(self.matrice_liste)
     
     @cached_property
@@ -38,63 +127,8 @@ class Matrice_Carre:
             resultat.det = 1/self.det
             return resultat
     
-    @cached_property
-    def trans(self):
-        resultat = Matrice_Carre(transposer_func(self.matrice_liste))
-        resultat.trans = self
-        return resultat
-    
-  
-    def __add__(self,matrice2):
-        if isinstance(matrice2, Matrice_Carre) and self.dimension == matrice2.dimension:
-            matrice_add = []
-            for i in range(self.dimension):
-                ligne_add = []
-                for j in range(self.dimension):
-                    ligne_add.append(self.matrice_liste[i][j] + matrice2.matrice_liste[i][j])
-                matrice_add.append(ligne_add)
-            return Matrice_Carre(matrice_add)
-        return "Addition not defined"
-    
-    def __sub__(self,matrice2):
-        return self + matrice2 * Scalar(-1)
-    
-    def __neg__(self):
-        return self * Scalar(-1)
-    
-    def __mul__(self,objet_2):
-        if isinstance(objet_2, Scalar):
-            matrice_add = []
-            
-            for i in range(self.dimension):
-                ligne_temp = []
-                for j in range(self.dimension):
-                    ligne_temp.append(self.matrice_liste[i][j] * objet_2.valeur)
-                matrice_add.append(ligne_temp)
-            return Matrice_Carre(matrice_add)
-        
-        if isinstance(objet_2, Matrice_Carre):
-            matrice_mult = []
-            
-            for i in range(self.dimension):
-                ligne_temp = []
-                for j in range(self.dimension):
-                    total = 0
-                    for k in range(self.dimension):
-                        total = total + (self.matrice_liste[i][k] * objet_2.matrice_liste[k][j])
-                    ligne_temp.append(total)
-                matrice_mult.append(ligne_temp)
-            
-            A = Matrice_Carre(matrice_mult) #on crée l'objet matrice
-            if "det" in self.__dict__ and "det" in objet_2.__dict__: #on trickshot le calcule juste si c'est déja en mémoire
-                A.det = self.det * objet_2.det
-    
-            return A
-        
-        return "Mult not defined"
-    
     def __pow__(self,n):
-        matrice_pow = Matrice_Carre(identity_maker_func(self.dimension))
+        matrice_pow = Matrice(identity_maker_func(self.nb_lignes))
         if n > 0:
             for i in range(n):
                 matrice_pow = matrice_pow*self
@@ -108,17 +142,8 @@ class Matrice_Carre:
                 return (self.inv)**n #c'est juste (A-1)^n
             else:
                 return None
-                
-    def __repr__(self):
-        ligne_string = ""
-        for ligne in self.matrice_liste:
-            ligne_string = ligne_string + "("
-            for element in ligne:
-                ligne_string = ligne_string + f"{element:8.2f}"
-            ligne_string = ligne_string + ") \n"
-        return ligne_string
-        
 
+   
 '''
 Les fonctions prennent des listes régulières en arguments, et retournes des listes régulières
 Mettre "func" quand c'est une function
@@ -139,7 +164,7 @@ def transformer_matrice_carre(liste):
         return "Matrice is not square"
 '''
     
-def identity_maker_func(dim):
+def identity_maker_func(dim): #fait une matrice identiter d'une certaine dimension
     identity = []
     for i in range(dim):
         une_ligne = [0] * dim
@@ -155,6 +180,25 @@ def transposer_func(matrice):
             ligne.append(matrice[x][y])
         matrice_trans.append(ligne)
     return matrice_trans
+
+'''
+Fonctions avec gauss et factorisation LU (O(n^m))
+Note:
+On nomme les fonctions pareils comme ça on n'a pas besoin de changer les classes dépendament des méthodes utilisers
+Simplement changer changer quel section est mis en commentaire
+
+
+def determinant_func(matrice):
+    
+def inverse_func(matrice,determinant):
+'''
+
+'''
+Fonctions version récursive avec la formule d'ajointe et les cofacteurs (O(n!))
+Note:
+On nomme les fonctions pareils comme ça on n'a pas besoin de changer les classes dépendament des méthodes utilisers
+Simplement changer changer quel section est mis en commentaire
+'''
 
 def determinant_func(matrice):
     if len(matrice) == 1:
@@ -208,18 +252,21 @@ X = [
     [4, 0, 2, 6, 4, 2, 6, 2, 1]
 ]
 
-B = [[1,2,3],[4,5,6],[7,8,10]]
-A =[[7,-3,4],[2,8,-5],[9,1,6]]
+B = [[1,2],[4,5],[7,8]]
+A =[[7,-3,4],[2,8,-5],[10,1,-2]]
 
-B = Matrice_Carre(B)
-A = Matrice_Carre(A)
-X = Matrice_Carre(X)
+B = Matrice(B)
+A = Matrice(A)
 
-print(X.det)
-print(X**3)
-print((X**3).det)
+print(type(A))
+print(type(B))
 
+print(B)
+print(A)
+print(A*B)
+print(B*A)
 
+print(Scalar(-3)*B)
 
 
 
