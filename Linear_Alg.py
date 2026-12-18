@@ -179,12 +179,21 @@ class Matrice_Carre(Matrice):
             
     '''
     Factorisation LU, on fait un attribue L et U. Le U devient simplement le row reduction.
-    On va juste définire LU pour une matrice carrée inversible pour l'instant, puisque pour l'instant on utilise LU pour determinant et inv
+    Pour l'instant, juste definie pour matrice carrée...
     '''
     
     @cached_property
     def U(self):
-        pass
+        U = self.matrice_liste[:] #on fait une copie car le row reduction modifie directement la liste donner.
+        for i in range(len(U)):
+            if U[i][i] != 0:
+                for j in range(i+1,len(U)):
+                    k = -(U[j][i]/U[i][i]) #U[i][i] on a la colonne i car le pivot est a la même colonne que ligne
+                    row_combination_func(U,j,i,k)
+            elif U[i][i] == 0:
+                pass
+        
+        return Matrice(U)
     
     @cached_property
     def L(self):
@@ -302,17 +311,6 @@ def inverse_func(matrice,determinant):
             
     return adj_A #adjoint transformed by determinant_factor
 
-X = [
-    [3, 2, 6, 1, 4, 5, 0, 2, 7],
-    [4, 5, 1, 2, 3, 6, 2, 0, 4],
-    [2, 4, 7, 3, 0, 2, 6, 5, 2],
-    [6, 0, 2, 5, 1, 3, 7, 4, 2],
-    [0, 6, 4, 2, 5, 1, 4, 2, 3],
-    [4, 2, 0, 6, 2, 7, 3, 5, 4],
-    [2, 4, 6, 0, 4, 2, 5, 1, 7],
-    [6, 2, 4, 2, 0, 6, 4, 3, 5],
-    [4, 0, 2, 6, 4, 2, 6, 2, 1]
-]
 
 Y =[
     [2,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0],
@@ -354,11 +352,9 @@ E = Matrice(E)
 Y = Matrice(Y)
 Z = Matrice(Z)
 
-print(Y)
-print(Y.det)
 
-
-#test
+print(Z)
+print(Z.U)
 
 
 
