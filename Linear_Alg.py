@@ -119,7 +119,8 @@ class Matrice_Carre(Matrice):
                 product = product * self.matrice_liste[i][i]
             return product
     #on appelle la fonction qui prend la liste caracteristique de la matrice
-        return determinant_func(self.matrice_liste)
+        '''return determinant_func(self.matrice_liste) #Ancien truc si jamais'''
+        return self.U.det * (-1)**self.LU[0]
     
     @cached_property
     def est_inversible(self):
@@ -148,7 +149,6 @@ class Matrice_Carre(Matrice):
             return True
         else:
             return False
-    
         
     @cached_property
     def inv(self):
@@ -178,26 +178,57 @@ class Matrice_Carre(Matrice):
                 return None
             
     '''
-    Factorisation LU, on fait un attribue L et U. Le U devient simplement le row reduction.
+    Factorisation LU, on fait un attribue L et U. Le U devient simplement le row reduction. P est orthogonal et la matrice de permulation. souvant P = I
     Pour l'instant, juste definie pour matrice carrée...
     '''
     
     @cached_property
-    def U(self):
+    def LU(self):
+        permuted = False
+        permutation_number = 0
+        P = identity_maker_func(self.nb_lignes) #matrice de permutation
+        L = identity_maker_func(self.nb_lignes)
         U = self.matrice_liste[:] #on fait une copie car le row reduction modifie directement la liste donner.
         for i in range(len(U)):
             if U[i][i] != 0:
                 for j in range(i+1,len(U)):
                     k = -(U[j][i]/U[i][i]) #U[i][i] on a la colonne i car le pivot est a la même colonne que ligne
                     row_combination_func(U,j,i,k)
+                    U[j][i] = 0 #on force 0 pour éviter les erreurs d'arondissement
+                    L[j][i] = -k
             elif U[i][i] == 0:
-                pass
+                for j in range(i+1,len(U)):
+                    if U[j][i] != 0:
+                        row_switch_func(U,i,j)
+                        row_switch_func(P,i,j) #on ajuste la matrice de permuation
+                        L[i][:i], L[j][:i] = L[j][:i], L[i][:i]
+                        permutation_number = permutation_number + 1
+                        permuted = True
+                        break #un fois switcher on n'a finis
+                if permuted: #si le pivot existe on vient faire le processus en dessous du pivot
+                    for j in range(i+1,len(U)):
+                        k = -(U[j][i]/U[i][i]) #U[i][i] on a la colonne i car le pivot est a la même colonne que ligne
+                        row_combination_func(U,j,i,k)
+                    permuted = False
+                #si rien se passe la colonne n'a pas de pivots et le determinant est nul
+        return (permutation_number,Matrice(U), Matrice(L), Matrice(P))
         
-        return Matrice(U)
-    
+    @cached_property
+    def U(self):
+        U = self.LU[1]
+        return U
+        
     @cached_property
     def L(self):
-        pass
+        L = self.LU[2]
+        return L
+        
+    @cached_property
+    def P(self):
+        P = self.LU[3]
+        P.inv = P.trans
+        return P
+
    
 '''
 Les fonctions prennent des listes régulières en arguments, et retournes des listes régulières
@@ -311,20 +342,6 @@ def inverse_func(matrice,determinant):
             
     return adj_A #adjoint transformed by determinant_factor
 
-
-Y =[
-    [2,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0],
-    [7, -3,  0,  0,  0,  0,  0,  0,  0,  0,  0],
-    [4,  8,  4,  0,  0,  0,  0,  0,  0,  0,  0],
-    [9, -2,  5,  1,  0,  0,  0,  0,  0,  0,  0],
-    [3,  6, -7,  8,  5,  0,  0,  0,  0,  0,  0],
-    [1,  4,  9, -3,  7, -2,  0,  0,  0,  0,  0],
-    [8, -5,  2,  6,  3,  4,  3,  0,  0,  0,  0],
-    [6,  3, -1,  7,  9, -8,  5,  2,  0,  0,  0],
-    [5,  7,  8, -4,  2,  6, -3,  9,  1,  0,  0],
-    [2, -6,  3,  5,  8,  1,  7, -4,  6,  4,  0],
-    [9,  1, -5,  4, -7,  3,  8,  6, -2,  5,  2]
-]
 Z = [
     [ 7, -3,  4,  8,  2, -6,  9,  1,  5, -2,  3],
     [ 2,  8, -5,  3,  7,  4, -1,  6,  9,  2, -8],
@@ -339,22 +356,20 @@ Z = [
     [-2,  6,  5, -8,  4,  3,  1,  7, -5,  9,  2]
 ]
 
-B = [[1,2],[4,5],[7,8]]
-A =[[7,-3,4],[2,8,-5],[10,1,-2]]
-C =[[1,1,1],[2,3,2],[1,1,2]]
-D = [[1,0,0],[1,1,0],[1,1,1]]
-E = [[1,1,1],[0,1,1],[0,0,1]]
 
-C = Matrice(C)
-A = Matrice(A)
-D = Matrice(D)
-E = Matrice(E)
-Y = Matrice(Y)
 Z = Matrice(Z)
 
+from random import Random
+from time import perf_counter
 
-print(Z)
-print(Z.U)
+r = Random(23)
+A = Matrice([[r.randint(-9, 9) for j in range(500)]
+             for i in range(500)])
 
+debut = perf_counter()
+det = A.det
+fin = perf_counter()
 
+print(det)
+print(fin - debut, "secondes")
 
