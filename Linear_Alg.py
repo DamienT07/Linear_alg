@@ -150,17 +150,6 @@ class Matrice_Carre(Matrice):
         else:
             return False
         
-    @cached_property
-    def inv(self):
-        inv_A = inverse_func(self.matrice_liste,self.det)
-        if not self.est_inversible:
-            return None
-        else:
-            resultat = Matrice_Carre(inv_A)
-            resultat.inv = self
-            resultat.det = 1/self.det
-            return resultat
-    
     def __pow__(self,n):
         matrice_pow = Matrice(identity_maker_func(self.nb_lignes))
         if n > 0:
@@ -188,14 +177,14 @@ class Matrice_Carre(Matrice):
         permutation_number = 0
         P = identity_maker_func(self.nb_lignes) #matrice de permutation
         L = identity_maker_func(self.nb_lignes)
-        U = self.matrice_liste[:] #on fait une copie car le row reduction modifie directement la liste donner.
+        U = [ligne[:] for ligne in self.matrice_liste] #on fait une copie car le row reduction modifie directement la liste donner.
         for i in range(len(U)):
             if U[i][i] != 0:
                 for j in range(i+1,len(U)):
                     k = -(U[j][i]/U[i][i]) #U[i][i] on a la colonne i car le pivot est a la même colonne que ligne
                     row_combination_func(U,j,i,k)
                     U[j][i] = 0 #on force 0 pour éviter les erreurs d'arondissement
-                    L[j][i] = -k
+                    L[j][i] = -k #on met l'inverse de l'operation sur L
             elif U[i][i] == 0:
                 for j in range(i+1,len(U)):
                     if U[j][i] != 0:
@@ -209,6 +198,8 @@ class Matrice_Carre(Matrice):
                     for j in range(i+1,len(U)):
                         k = -(U[j][i]/U[i][i]) #U[i][i] on a la colonne i car le pivot est a la même colonne que ligne
                         row_combination_func(U,j,i,k)
+                        U[j][i] = 0
+                        L[j][i] = -k
                     permuted = False
                 #si rien se passe la colonne n'a pas de pivots et le determinant est nul
         return (permutation_number,Matrice(U), Matrice(L), Matrice(P))
@@ -228,14 +219,64 @@ class Matrice_Carre(Matrice):
         P = self.LU[3]
         P.inv = P.trans
         return P
-
-   
+    
+    @cached_property
+    def inv(self):
+        ''' Ancien prog avec matrice matrice adjointe
+        inv_A = inverse_func(self.matrice_liste,self.det)
+        if not self.est_inversible:
+            return None
+        else:
+            resultat = Matrice_Carre(inv_A)
+            resultat.inv = self
+            resultat.det = 1/self.det
+            return resultat
+        '''
+        if self.est_inversible:
+            U_inv = [[] for x in range(self.nb_lignes)]
+            L_inv = [[] for x in range(self.nb_lignes)]
+            for i in range(self.nb_lignes): #position of the 1
+                for j in range(self.nb_lignes-1,-1,-1):
+                    if j > i:
+                        U_inv[j].append(0)
+                    else:
+                        if j == i:
+                            z = 1 #il a un 1 a la position i dans la matrice identiter
+                        else:
+                            z = 0                         
+                        for k in range(j+1,self.nb_lignes):
+                            z = z - self.U.matrice_liste[j][k] * U_inv[k][i] #previous computed variable                    
+                        z = z/self.U.matrice_liste[j][j]
+                        U_inv[j].append(z)
+                        
+                for j in range(self.nb_lignes):
+                    if j < i:
+                        L_inv[j].append(0)
+                    else:
+                        if j == i:
+                            x = 1 #il a un 1 a la position i dans la matrice identiter
+                        else:
+                            x = 0
+                        for k in range(j):
+                            x = x - self.L.matrice_liste[j][k] * L_inv[k][i] #previous computed variable                    
+                        L_inv[j].append(x)
+                        
+            U_inv = Matrice(U_inv)
+            L_inv = Matrice(L_inv)
+            A_inv = U_inv * L_inv * self.P
+            return A_inv
+        
+        else:
+            return None
+            
+    
 '''
 Les fonctions prennent des listes régulières en arguments, et retournes des listes régulières
 Mettre "func" quand c'est une function
 ces fonctions sont utilisées par la méthodes et attribues des matrices, sans plus
 on réserve tout operation directe pour la classe
 '''
+
 '''
 Cette fonction est inutile
 mettre number_theory dans le folder pour utiliser...
@@ -283,24 +324,11 @@ def row_switch_func(matrice, ligne1_position, ligne2_position):
 
 
 '''
-Fonctions avec gauss et factorisation LU (O(n^m))
-Note:
-On nomme les fonctions pareils comme ça on n'a pas besoin de changer les classes dépendament des méthodes utilisers
-Simplement changer changer quel section est mis en commentaire
-'''
-
-'''
-def determinant_func(matrice):
-    
-def inverse_func(matrice,determinant):
-'''
-
-'''
 Fonctions version récursive avec la formule d'ajointe et les cofacteurs (O(n!))
 Note:
 On nomme les fonctions pareils comme ça on n'a pas besoin de changer les classes dépendament des méthodes utilisers
 Simplement changer changer quel section est mis en commentaire
-'''
+
 
 def determinant_func(matrice):
     if len(matrice) == 1:
@@ -341,6 +369,7 @@ def inverse_func(matrice,determinant):
             adj_A[i][j] = adj_A[i][j] * determinant_factor
             
     return adj_A #adjoint transformed by determinant_factor
+'''
 
 Z = [
     [ 7, -3,  4,  8,  2, -6,  9,  1,  5, -2,  3],
@@ -357,19 +386,25 @@ Z = [
 ]
 
 
-Z = Matrice(Z)
-
 from random import Random
 from time import perf_counter
 
 r = Random(23)
-A = Matrice([[r.randint(-9, 9) for j in range(500)]
-             for i in range(500)])
+A = Matrice([[r.randint(-9, 9) for j in range(50)]
+             for i in range(50)])
 
 debut = perf_counter()
-det = A.det
+inverse = A.inv
 fin = perf_counter()
 
-print(det)
 print(fin - debut, "secondes")
 
+produit = A * inverse
+
+erreur = max(
+    abs(produit.matrice_liste[i][j] - int(i == j))
+    for i in range(50)
+    for j in range(50)
+)
+
+print("Erreur maximale :", erreur)
