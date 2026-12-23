@@ -1,6 +1,5 @@
-import numpy as np
-#import number_theory
 from functools import cached_property
+from math import atan, pi, cos, sin
 
 class Scalar:
     def __init__(self,valeur):
@@ -149,6 +148,18 @@ class Matrice_Carre(Matrice):
             return True
         else:
             return False
+    
+    @cached_property
+    def est_symetrique(self):
+        for i in range(self.nb_lignes):
+            colonne = []
+            for j in range(self.nb_lignes):
+                colonne.append(self.matrice_liste[j][i])
+
+            if self.matrice_liste[i] != colonne:
+                return False
+        
+        return True
         
     def __pow__(self,n):
         matrice_pow = Matrice(identity_maker_func(self.nb_lignes))
@@ -248,19 +259,20 @@ class Matrice_Carre(Matrice):
                             z = z - self.U.matrice_liste[j][k] * U_inv[k][i] #previous computed variable                    
                         z = z/self.U.matrice_liste[j][j]
                         U_inv[j].append(z)
-                        
-                for j in range(self.nb_lignes):
-                    if j < i:
-                        L_inv[j].append(0)
+                    
+                    l = (self.nb_lignes-1) - j  
+                    if l < i:
+                        L_inv[l].append(0)
                     else:
-                        if j == i:
+                        if l == i:
                             x = 1 #il a un 1 a la position i dans la matrice identiter
                         else:
                             x = 0
-                        for k in range(j):
-                            x = x - self.L.matrice_liste[j][k] * L_inv[k][i] #previous computed variable                    
-                        L_inv[j].append(x)
-                        
+                        for k in range(l):
+                            x = x - self.L.matrice_liste[l][k] * L_inv[k][i] #previous computed variable                    
+                        L_inv[l].append(x)
+                    
+             
             U_inv = Matrice(U_inv)
             L_inv = Matrice(L_inv)
             A_inv = U_inv * L_inv * self.P
@@ -268,8 +280,46 @@ class Matrice_Carre(Matrice):
         
         else:
             return None
+        
+    @cached_property
+    def diagonalize(self):
+        n = self.nb_lignes
+        if self.est_symetrique:
+            B = Matrice([ligne[:] for ligne in self.matrice_liste])
+            P = Matrice(identity_maker_func(n))
+            rotation_performed = True
+            while rotation_performed:
+                rotation_performed = False
+                for i in range(n-1):
+                    for j in range(i+1,n):
+                        if B.matrice_liste[i][j] > 1e-12:
+                            a = B.matrice_liste[i][i]
+                            b = B.matrice_liste[i][j]
+                            d = B.matrice_liste[j][j]
+                            if a == d:
+                                theta = pi / 4
+                            else:
+                                theta = 0.5 * atan(2*b/(a-d))
+                                    
+                            R = Matrice(rotation_matrix_func(n, i, j, theta))
+                            B = R.trans * B * R
+                            P = P * R
+                            rotation_performed = True
+                
+            return (B,P)
+        else:
+            return "matrice might no be diagonalizable"
+        
+    @cached_property
+    def eigen_values(self):
+        if self.est_symetrique:
+            values = []
+            for i in range(self.nb_lignes):
+                values.append(self.diagonalize[0].matrice_liste[i][i])
             
-    
+            return values
+        else:
+            return "eigen values not defined"
 '''
 Les fonctions prennent des listes régulières en arguments, et retournes des listes régulières
 Mettre "func" quand c'est une function
@@ -307,6 +357,19 @@ def transposer_func(matrice):
             ligne.append(matrice[x][y])
         matrice_trans.append(ligne)
     return matrice_trans
+
+def rotation_matrix_func(n, i, j, theta):
+    R = identity_maker_func(n)
+
+    c = cos(theta)
+    s = sin(theta)
+
+    R[i][i] = c
+    R[j][j] = c
+    R[i][j] = -s
+    R[j][i] = s
+
+    return R
 
 '''Row operations'''
 '''Modifie directement la liste passée en entrer'''
@@ -371,40 +434,39 @@ def inverse_func(matrice,determinant):
     return adj_A #adjoint transformed by determinant_factor
 '''
 
-Z = [
-    [ 7, -3,  4,  8,  2, -6,  9,  1,  5, -2,  3],
-    [ 2,  8, -5,  3,  7,  4, -1,  6,  9,  2, -8],
-    [ 9,  1,  6, -4,  5,  8,  3, -7,  2,  4,  1],
-    [-3,  7,  2,  9, -6,  1,  5,  8, -4,  3,  6],
-    [ 5,  4, -8,  2,  1,  7, -3,  9,  6, -5,  4],
-    [ 8, -2,  3,  6,  9, -4,  7,  5,  1,  8, -7],
-    [ 1,  9,  7, -5,  3,  2,  6, -8,  4,  7,  5],
-    [-6,  5,  8,  1, -2,  9,  4,  3, -7,  6,  2],
-    [ 4,  3, -1,  7,  8,  5, -9,  2,  3, -4,  8],
-    [ 6, -7,  9,  4,  5, -3,  2,  8,  7,  1, -6],
-    [-2,  6,  5, -8,  4,  3,  1,  7, -5,  9,  2]
-]
+Z = Matrice([
+    [ 4,  2, -3,  7,  1, -5,  8],
+    [ 2,  9,  5, -4,  6,  3, -1],
+    [-3,  5,  2,  8, -7,  4,  6],
+    [ 7, -4,  8, -6,  2,  9, -3],
+    [ 1,  6, -7,  2,  5, -8,  4],
+    [-5,  3,  4,  9, -8,  1,  7],
+    [ 8, -1,  6, -3,  4,  7, -2],
+   
+])
+
+A = Matrice([
+    [4,  2],
+    [2,  5]
+])
+
+print(Z.eigen_values)
 
 
+'''Test de vitesse
 from random import Random
 from time import perf_counter
 
+matrice_size = 175 #mettre la dimension de la matrice carrée
 r = Random(23)
-A = Matrice([[r.randint(-9, 9) for j in range(50)]
-             for i in range(50)])
+A = Matrice([[r.randint(-9, 9) for j in range(matrice_size)] #fait une matrice
+             for i in range(matrice_size)])
+
 
 debut = perf_counter()
-inverse = A.inv
+#mettre la condition
+v = A.inv
 fin = perf_counter()
 
 print(fin - debut, "secondes")
-
-produit = A * inverse
-
-erreur = max(
-    abs(produit.matrice_liste[i][j] - int(i == j))
-    for i in range(50)
-    for j in range(50)
-)
-
-print("Erreur maximale :", erreur)
+'''
