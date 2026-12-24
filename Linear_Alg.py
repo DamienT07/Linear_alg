@@ -300,10 +300,22 @@ class Matrice_Carre(Matrice):
                                 theta = pi / 4
                             else:
                                 theta = 0.5 * atan(2*b/(a-d))
-                                    
+                                
+                            '''c'est ça que on veut faire, mais vue que l'operation est simple on fait un changement de colonnes
                             R = Matrice(rotation_matrix_func(n, i, j, theta))
                             B = R.trans * B * R
                             P = P * R
+                            '''
+                            #pour B*R:
+                            rotation_column_func(B.matrice_liste,i,j,cos(theta),sin(theta))
+                            #pour R.trans * B:
+                            rotation_row_func(B.matrice_liste,i,j,cos(theta),sin(theta))
+                            
+                            #pour P
+                            rotation_column_func(P.matrice_liste,i,j,cos(theta),sin(theta))
+                           
+
+                            
                             rotation_performed = True
                 
             return (B,P)
@@ -320,6 +332,10 @@ class Matrice_Carre(Matrice):
             return values
         else:
             return "eigen values not defined"
+    
+    @cached_property
+    def trace(self):
+        return sum(self.eigen_values)
 '''
 Les fonctions prennent des listes régulières en arguments, et retournes des listes régulières
 Mettre "func" quand c'est une function
@@ -371,12 +387,28 @@ def rotation_matrix_func(n, i, j, theta):
 
     return R
 
+def rotation_column_func(matrice, i, j, c, s):
+    for k in range(len(matrice)):
+        x = matrice[k][i]
+        y = matrice[k][j]
+
+        matrice[k][i] = c*x + s*y
+        matrice[k][j] = -s*x + c*y
+
+def rotation_row_func(matrice, i, j, c, s):
+    for k in range(len(matrice)):
+        x = matrice[i][k]
+        y = matrice[j][k]
+
+        matrice[i][k] = c*x + s*y
+        matrice[j][k] = -s*x + c*y
+
 '''Row operations'''
 '''Modifie directement la liste passée en entrer'''
-def row_combination_func(matrice,ligne_to_mod_position,ligne_position,k):
+def row_combination_func(matrice,ligne_to_mod_position,ligne_position,k,l=1):
     #k: factor  |   ligne_position: ligne ajouter   |   ligne_to_mod_position: ligne qui est remplacer
     for i in range(len(matrice[ligne_to_mod_position])):
-        matrice[ligne_to_mod_position][i] = matrice[ligne_to_mod_position][i] + matrice[ligne_position][i]*k
+        matrice[ligne_to_mod_position][i] = l*matrice[ligne_to_mod_position][i] + matrice[ligne_position][i]*k
 
 def row_mult_factork_func(matrice, ligne_position, k):
     for i in range(len(matrice[ligne_position])):
@@ -384,6 +416,13 @@ def row_mult_factork_func(matrice, ligne_position, k):
 
 def row_switch_func(matrice, ligne1_position, ligne2_position):
     matrice[ligne1_position], matrice[ligne2_position] = matrice[ligne2_position], matrice[ligne1_position]
+
+'''Column Operation'''
+def column_combination_func(matrice,col_to_mod_position,col_position,k,l):
+    '''C'i = kC'i + lCj'''
+    for j in range(len(matrice)):
+        matrice[j][col_to_mod_position] = k*matrice[j][col_to_mod_position] +  l*matrice[j][col_position]
+        
 
 
 '''
@@ -435,14 +474,16 @@ def inverse_func(matrice,determinant):
 '''
 
 Z = Matrice([
-    [ 4,  2, -3,  7,  1, -5,  8],
-    [ 2,  9,  5, -4,  6,  3, -1],
-    [-3,  5,  2,  8, -7,  4,  6],
-    [ 7, -4,  8, -6,  2,  9, -3],
-    [ 1,  6, -7,  2,  5, -8,  4],
-    [-5,  3,  4,  9, -8,  1,  7],
-    [ 8, -1,  6, -3,  4,  7, -2],
-   
+    [ 4,  2, -3,  7,  1, -5,  8,  3, -2,  6],
+    [ 2,  9,  5, -4,  6,  3, -1,  7,  8, -3],
+    [-3,  5,  2,  8, -7,  4,  6, -2,  3,  1],
+    [ 7, -4,  8, -6,  2,  9, -3,  5,  1,  4],
+    [ 1,  6, -7,  2,  5, -8,  4,  6, -5,  9],
+    [-5,  3,  4,  9, -8,  1,  7, -6,  2,  5],
+    [ 8, -1,  6, -3,  4,  7, -2,  1,  9, -4],
+    [ 3,  7, -2,  5,  6, -6,  1,  8, -3,  2],
+    [-2,  8,  3,  1, -5,  2,  9, -3,  6,  7],
+    [ 6, -3,  1,  4,  9,  5, -4,  2,  7, -5]
 ])
 
 A = Matrice([
@@ -450,22 +491,28 @@ A = Matrice([
     [2,  5]
 ])
 
-print(Z.eigen_values)
-
 
 '''Test de vitesse
 from random import Random
 from time import perf_counter
 
-matrice_size = 175 #mettre la dimension de la matrice carrée
+n = 20 #mettre la dimension de la matrice carrée
 r = Random(23)
-A = Matrice([[r.randint(-9, 9) for j in range(matrice_size)] #fait une matrice
-             for i in range(matrice_size)])
+A = Matrice([[r.randint(-9, 9) for j in range(n)] #fait une matrice
+             for i in range(n)])
+
+A_sym = [[0] * n for x in range(n)]
+
+for i in range(n):
+    for j in range(i, n):
+        A_sym[i][j] = A_sym[j][i] = r.randint(-9, 9)
+
+A_sym = Matrice(A_sym)
 
 
 debut = perf_counter()
 #mettre la condition
-v = A.inv
+A_sym.eigen_values
 fin = perf_counter()
 
 print(fin - debut, "secondes")
