@@ -31,10 +31,10 @@ class Vector:
         return Vector(liste)
     
     def __repr__(self):
-        ligne_string = "("
+        liste = []
         for x in self.valeur:
-            ligne_string = ligne_string + f"{x:6.2f}"
-        return ligne_string + ")"
+            liste.append(float(round(x,2)))
+        return str(tuple(liste))
     
 def projection(a,b):
     '''prend deux vecteurs et project b sur a'''
