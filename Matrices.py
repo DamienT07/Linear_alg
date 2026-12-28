@@ -140,7 +140,7 @@ class Matrice_Carre(Matrice):
             return product
     #on appelle la fonction qui prend la liste caracteristique de la matrice
         '''return determinant_func(self.lines_list) #Ancien truc si jamais'''
-        return self.U.det * (-1)**self.LU[0]
+        return self.U.det * (-1)**self.PLU[0]
     
     @cached_property
     def is_invertible(self):
@@ -205,34 +205,37 @@ class Matrice_Carre(Matrice):
     '''
     @cached_property
     def PLU(self):
-        permuted = False
         permutation_number = 0
         P = identity_maker_func(self.nb_lines) #matrice de permutation
         L = identity_maker_func(self.nb_lines)
         U = [ligne[:] for ligne in self.lines_list] #on fait une copie car le row reduction modifie directement la liste donner.
         for i in range(len(U)):
-            if U[i][i] != 0:
+            biggest_pivot = abs(U[i][i])
+            for j in range(i+1,len(U)):
+                if abs(U[j][i]) > biggest_pivot:
+                    biggest_pivot = abs(U[j][i])
+                    biggest_pivot_position = j
+            
+            if biggest_pivot == 0:
+                continue
+            
+            if abs(U[i][i]) == biggest_pivot:
                 for j in range(i+1,len(U)):
                     k = -(U[j][i]/U[i][i]) #U[i][i] on a la colonne i car le pivot est a la même colonne que ligne
                     row_combination_func(U,j,i,k)
                     U[j][i] = 0 #on force 0 pour éviter les erreurs d'arondissement
                     L[j][i] = -k #on met l'inverse de l'operation sur L
-            elif U[i][i] == 0:
+            else:
+                row_switch_func(U,i,biggest_pivot_position)
+                row_switch_func(P,i,biggest_pivot_position) #on ajuste la matrice de permuation
+                L[i][:i], L[biggest_pivot_position][:i] = L[biggest_pivot_position][:i], L[i][:i]
+                permutation_number = permutation_number + 1
+            
                 for j in range(i+1,len(U)):
-                    if U[j][i] != 0:
-                        row_switch_func(U,i,j)
-                        row_switch_func(P,i,j) #on ajuste la matrice de permuation
-                        L[i][:i], L[j][:i] = L[j][:i], L[i][:i]
-                        permutation_number = permutation_number + 1
-                        permuted = True
-                        break #un fois switcher on n'a finis
-                if permuted: #si le pivot existe on vient faire le processus en dessous du pivot
-                    for j in range(i+1,len(U)):
-                        k = -(U[j][i]/U[i][i]) #U[i][i] on a la colonne i car le pivot est a la même colonne que ligne
-                        row_combination_func(U,j,i,k)
-                        U[j][i] = 0
-                        L[j][i] = -k
-                    permuted = False
+                    k = -(U[j][i]/U[i][i]) #U[i][i] on a la colonne i car le pivot est a la même colonne que ligne
+                    row_combination_func(U,j,i,k)
+                    U[j][i] = 0
+                    L[j][i] = -k
                 #si rien se passe la colonne n'a pas de pivots et le determinant est nul
         return (permutation_number,Matrice(U), Matrice(L), Matrice(P))
         

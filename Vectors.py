@@ -21,7 +21,7 @@ class Vector:
         if isinstance(objet_2, Scalar):
             liste = []
             for i in range(len(self.list)):
-                liste.append(self.list[i] * objet_2.list)
+                liste.append(self.list[i] * objet_2.valeur)
             return Vector(liste)
         
         raise TypeError("Multiplication not defined for these objects")

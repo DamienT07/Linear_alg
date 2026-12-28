@@ -3,7 +3,6 @@ from Vectors import Vector, Vector_Set
 from Matrices import Matrice, Matrice_Carre
 '''
 To do:
-fix PLU
 fix is_invertible by pivot analysis
 QR decomp and eigen vectors (see black notebook)
 Add checkers to make sure that when a matrice of vector_set is made, all lines and vectors are the same size
@@ -37,7 +36,7 @@ A = Matrice([
     [ 3, 1,  2, -2]
 ])
 
-print(Z.eigenvalues)
+print(Z.det)
 
 '''Test de vitesse
 from random import Random
