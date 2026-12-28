@@ -1,5 +1,6 @@
 from functools import cached_property
-from math import atan, pi, cos, sin
+from math import atan, pi, cos, sin, sqrt
+import numpy as np
 
 class Scalar:
     def __init__(self,valeur):
@@ -10,6 +11,38 @@ class Scalar:
         if isinstance(objet_2, Matrice):
             return objet_2 * self
         return "Mult not defined"
+    
+class Vector:
+    def __init__(self,liste):
+        self.valeur = liste
+    
+    @cached_property
+    def norm(self):
+        somme = 0
+        for x in self.valeur:
+            somme = somme + x**2
+        return np.sqrt(somme)
+    
+    @cached_property
+    def normalized(self):
+        liste = []
+        for x in self.valeur:
+            liste.append(x/self.norm)
+        return Vector(liste)
+    
+    def __repr__(self):
+        ligne_string = "("
+        for x in self.valeur:
+            ligne_string = ligne_string + f"{x:6.2f}"
+        return ligne_string + ")"
+    
+def projection(a,b):
+    '''prend deux vecteurs et project b sur a'''
+    if not isinstance(a, Vector) or not isinstance(b, Vector):
+        return "projection not defined (vectors needed)"
+    
+    
+    
         
 class Matrice:
     '''
@@ -137,12 +170,13 @@ class Matrice_Carre(Matrice):
                 upper_triangulaire = False
                 break
             
-        for i in range(self.nb_lignes):
-            if all(x == 0 for x in self.matrice_liste[i][:i]):
-                lower_triangulaire = True
-            else:
-                lower_triangulaire = False
-                break
+        if not upper_triangulaire:
+            for i in range(self.nb_lignes):
+                if all(x == 0 for x in self.matrice_liste[i][:i]):
+                    lower_triangulaire = True
+                else:
+                    lower_triangulaire = False
+                    break
         
         if upper_triangulaire or lower_triangulaire:
             return True
@@ -323,7 +357,7 @@ class Matrice_Carre(Matrice):
             return "matrice might no be diagonalizable"
         
     @cached_property
-    def eigen_values(self):
+    def eigenvalues(self):
         if self.est_symetrique:
             values = []
             for i in range(self.nb_lignes):
@@ -335,7 +369,7 @@ class Matrice_Carre(Matrice):
     
     @cached_property
     def trace(self):
-        return sum(self.eigen_values)
+        return sum(self.eigenvalues)
 '''
 Les fonctions prennent des listes régulières en arguments, et retournes des listes régulières
 Mettre "func" quand c'est une function
@@ -491,6 +525,8 @@ A = Matrice([
     [2,  5]
 ])
 
+a = Vector([3,1])
+print(a.normalized)
 
 '''Test de vitesse
 from random import Random
