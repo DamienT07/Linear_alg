@@ -1,7 +1,13 @@
 from Scalars import Scalar
 from Vectors import Vector, Vector_Set
 from Matrices import Matrice, Matrice_Carre
-'''To do: Replace all str error messages for real raise errors'''
+'''
+To do:
+fix PLU
+fix is_invertible by pivot analysis
+QR decomp and eigen vectors (see black notebook)
+Add checkers to make sure that when a matrice of vector_set is made, all lines and vectors are the same size
+'''
 
    
 
@@ -53,7 +59,7 @@ A_sym = Matrice(A_sym)
 
 debut = perf_counter()
 #mettre la condition
-A_sym.eigen_values
+A_sym.eigenvalues
 fin = perf_counter()
 
 print(fin - debut, "secondes")

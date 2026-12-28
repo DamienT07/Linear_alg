@@ -5,7 +5,7 @@ from math import atan, pi, cos, sin
 from Scalars import Scalar
 from Matrices_functions import (
     identity_maker_func,
-    transposer_func,
+    transpose_func,
     rotation_column_func,
     rotation_row_func,
     row_combination_func,
@@ -21,32 +21,37 @@ class Matrice:
         return super().__new__(cls)
     
     def __init__(self,liste):
-        self.matrice_liste = liste
-        self.nb_lignes = len(liste)
-        self.nb_colonnes = len(liste[0])
-        self.dimension = (self.nb_lignes, self.nb_colonnes)
+        self.lines_list = liste
+        self.nb_lines = len(liste)
+        self.nb_columns = len(liste[0])
+        self.dim = (self.nb_lines, self.nb_columns)
     
-    def colonne(self,j):
+    def column(self,j):
         liste = []
-        for i in range(self.nb_lignes):
-            liste.append(self.matrice_liste[i][j])
+        for i in range(self.nb_lines):
+            liste.append(self.lines_list[i][j])
         return liste
     
     @cached_property
-    def colonnes_liste(self):
+    def columns_list(self):
         '''Retourne un liste de colonne a la place de une liste de lignes tel que une matrice est défénie dans le programme'''
-        return self.trans.matrice_liste
+        return self.trans.lines_list
         
     def __add__(self,matrice2):
-        if isinstance(matrice2, Matrice) and self.dimension == matrice2.dimension: #doit être exactement pareil
-            matrice_add = []
-            for i in range(self.nb_lignes):
-                ligne_add = []
-                for j in range(self.nb_colonnes):
-                    ligne_add.append(self.matrice_liste[i][j] + matrice2.matrice_liste[i][j]) #add chaque entrer
-                matrice_add.append(ligne_add)
-            return Matrice(matrice_add)
-        return "Addition not defined"
+        if isinstance(matrice2, Matrice):
+            if self.dim == matrice2.dim:
+                matrice_add = []
+                for i in range(self.nb_lines):
+                    ligne_add = []
+                    for j in range(self.nb_columns):
+                        ligne_add.append(self.lines_list[i][j] + matrice2.lines_list[i][j]) #add chaque entrer
+                    matrice_add.append(ligne_add)
+                return Matrice(matrice_add)
+            
+            else:
+                raise ValueError("Matrices need to have the same size.")
+        else:
+            raise TypeError("Addition not defined for these objects")
     
     def __sub__(self, matrice2):
         return self + matrice2 * Scalar(-1)
@@ -58,53 +63,61 @@ class Matrice:
         if isinstance(objet_2, Scalar):
             matrice_add = []
             
-            for i in range(self.nb_lignes):
+            for i in range(self.nb_lines):
                 ligne_temp = []
-                for j in range(self.nb_colonnes):
-                    ligne_temp.append(self.matrice_liste[i][j] * objet_2.valeur)
+                for j in range(self.nb_columns):
+                    ligne_temp.append(self.lines_list[i][j] * objet_2.valeur)
                 matrice_add.append(ligne_temp)
                 
             return Matrice(matrice_add)
         
-        if isinstance(objet_2, Matrice) and self.nb_colonnes == objet_2.nb_lignes: #condition pour multiplication de matrice
-            #multiplication a la cegep
-            matrice_mult = []
+        if isinstance(objet_2, Matrice):
+            if self.nb_columns == objet_2.nb_lines:
+                #multiplication a la cegep
+                matrice_mult = []
+                
+                for i in range(self.nb_lines):
+                    ligne_temp = []
+                    for j in range(objet_2.nb_columns):
+                        total = 0
+                        for k in range(self.nb_columns):
+                            #longueur commune k, pour une entrée on parcours les entrées de la ligne de l'objet de gauche et colonne de objet de droite
+                            total = total + (self.lines_list[i][k] * objet_2.lines_list[k][j])
+                        ligne_temp.append(total)
+                    matrice_mult.append(ligne_temp)
             
-            for i in range(self.nb_lignes):
-                ligne_temp = []
-                for j in range(objet_2.nb_colonnes):
-                    total = 0
-                    for k in range(self.nb_colonnes):
-                        #longueur commune k, pour une entrée on parcours les entrées de la ligne de l'objet de gauche et colonne de objet de droite
-                        total = total + (self.matrice_liste[i][k] * objet_2.matrice_liste[k][j])
-                    ligne_temp.append(total)
-                matrice_mult.append(ligne_temp)
+                return Matrice(matrice_mult)
             
-            return Matrice(matrice_mult) 
-        
-        return "Mult not defined"
+            else:
+                raise ValueError("Matrices need to have compatible dimension.")
+        else:
+            raise TypeError("Multiplication not defined for these objects")
     
     def __pow__(self,n):
-        return "Power not defined"
+        raise TypeError("Powers not defined for this object")
     
     #pas d'inverse ni de determinant pour une matrice en général
     @cached_property
     def det(self):
-        return "Determinant not defined"
+        raise ValueError("Determinant not defined for rectangular matrices")
     
     @cached_property
     def inv(self):
-        return "inverse not defined"
+        raise ValueError("inverse not defined for rectangular matrices")
+    
+    @cached_property
+    def eigenvalues(self):
+        raise ValueError("Eigenvalues not defined for rectangular matrices")
     
     @cached_property
     def trans(self):
-        resultat = Matrice(transposer_func(self.matrice_liste))
+        resultat = Matrice(transpose_func(self.lines_list))
         resultat.trans = self
         return resultat
     
     def __repr__(self):
         ligne_string = ""
-        for ligne in self.matrice_liste:
+        for ligne in self.lines_list:
             ligne_string = ligne_string + "("
             for element in ligne:
                 ligne_string = ligne_string + f"{element:8.2f}"
@@ -113,41 +126,41 @@ class Matrice:
     
 class Matrice_Carre(Matrice):
     def __init__(self,liste):
-        self.matrice_liste = liste
-        self.nb_lignes = len(liste)
-        self.nb_colonnes = self.nb_lignes
-        self.dimension = (self.nb_lignes, self.nb_colonnes)
+        self.lines_list = liste
+        self.nb_lines = len(liste)
+        self.nb_columns = self.nb_lines
+        self.dim = (self.nb_lines, self.nb_columns)
     
     @cached_property
     def det(self):
-        if self.est_triangulaire:
+        if self.is_triangular:
             product = 1
-            for i in range(self.nb_lignes):
-                product = product * self.matrice_liste[i][i]
+            for i in range(self.nb_lines):
+                product = product * self.lines_list[i][i]
             return product
     #on appelle la fonction qui prend la liste caracteristique de la matrice
-        '''return determinant_func(self.matrice_liste) #Ancien truc si jamais'''
+        '''return determinant_func(self.lines_list) #Ancien truc si jamais'''
         return self.U.det * (-1)**self.LU[0]
     
     @cached_property
-    def est_inversible(self):
-        if self.det == 0:
+    def is_invertible(self):
+        if abs(self.det) < 1e-14:
             return False
         else:
             return True
     
     @cached_property
-    def est_triangulaire(self):
-        for i in range(self.nb_lignes):
-            if all(x == 0 for x in self.matrice_liste[i][(i+1):]):
+    def is_triangular(self):
+        for i in range(self.nb_lines):
+            if all(x == 0 for x in self.lines_list[i][(i+1):]):
                 upper_triangulaire = True
             else:
                 upper_triangulaire = False
                 break
             
         if not upper_triangulaire:
-            for i in range(self.nb_lignes):
-                if all(x == 0 for x in self.matrice_liste[i][:i]):
+            for i in range(self.nb_lines):
+                if all(x == 0 for x in self.lines_list[i][:i]):
                     lower_triangulaire = True
                 else:
                     lower_triangulaire = False
@@ -159,19 +172,19 @@ class Matrice_Carre(Matrice):
             return False
     
     @cached_property
-    def est_symetrique(self):
-        for i in range(self.nb_lignes):
+    def is_symmetric(self):
+        for i in range(self.nb_lines):
             colonne = []
-            for j in range(self.nb_lignes):
-                colonne.append(self.matrice_liste[j][i])
+            for j in range(self.nb_lines):
+                colonne.append(self.lines_list[j][i])
 
-            if self.matrice_liste[i] != colonne:
+            if self.lines_list[i] != colonne:
                 return False
         
         return True
     
     def __pow__(self,n):
-        matrice_pow = Matrice(identity_maker_func(self.nb_lignes))
+        matrice_pow = Matrice(identity_maker_func(self.nb_lines))
         if n > 0:
             for i in range(n):
                 matrice_pow = matrice_pow*self
@@ -181,22 +194,22 @@ class Matrice_Carre(Matrice):
             return matrice_pow
         
         else:
-            if self.est_inversible:
+            if self.is_invertible:
                 return (self.inv)**(-n) #c'est juste (A-1)^n
             else:
-                return None
+                raise ValueError("inverse not defined")
             
     '''
     Factorisation LU, on fait un attribue L et U. Le U devient simplement le row reduction. P est orthogonal et la matrice de permulation. souvant P = I
     Pour l'instant, juste definie pour matrice carrée...
     '''
     @cached_property
-    def LU(self):
+    def PLU(self):
         permuted = False
         permutation_number = 0
-        P = identity_maker_func(self.nb_lignes) #matrice de permutation
-        L = identity_maker_func(self.nb_lignes)
-        U = [ligne[:] for ligne in self.matrice_liste] #on fait une copie car le row reduction modifie directement la liste donner.
+        P = identity_maker_func(self.nb_lines) #matrice de permutation
+        L = identity_maker_func(self.nb_lines)
+        U = [ligne[:] for ligne in self.lines_list] #on fait une copie car le row reduction modifie directement la liste donner.
         for i in range(len(U)):
             if U[i][i] != 0:
                 for j in range(i+1,len(U)):
@@ -225,25 +238,25 @@ class Matrice_Carre(Matrice):
         
     @cached_property
     def U(self):
-        U = self.LU[1]
+        U = self.PLU[1]
         return U
     
     @cached_property
     def L(self):
-        L = self.LU[2]
+        L = self.PLU[2]
         return L
         
     @cached_property
     def P(self):
-        P = self.LU[3]
+        P = self.PLU[3]
         P.inv = P.trans
         return P
     
     @cached_property
     def inv(self):
         ''' Ancien prog avec matrice matrice adjointe
-        inv_A = inverse_func(self.matrice_liste,self.det)
-        if not self.est_inversible:
+        inv_A = inverse_func(self.lines_list,self.det)
+        if not self.is_invertible:
             return None
         else:
             resultat = Matrice_Carre(inv_A)
@@ -251,11 +264,11 @@ class Matrice_Carre(Matrice):
             resultat.det = 1/self.det
             return resultat
         '''
-        if self.est_inversible:
-            U_inv = [[] for x in range(self.nb_lignes)]
-            L_inv = [[] for x in range(self.nb_lignes)]
-            for i in range(self.nb_lignes): #position of the 1
-                for j in range(self.nb_lignes-1,-1,-1):
+        if self.is_invertible:
+            U_inv = [[] for x in range(self.nb_lines)]
+            L_inv = [[] for x in range(self.nb_lines)]
+            for i in range(self.nb_lines): #position of the 1
+                for j in range(self.nb_lines-1,-1,-1):
                     if j > i:
                         U_inv[j].append(0)
                     else:
@@ -263,12 +276,12 @@ class Matrice_Carre(Matrice):
                             z = 1 #il a un 1 a la position i dans la matrice identiter
                         else:
                             z = 0                         
-                        for k in range(j+1,self.nb_lignes):
-                            z = z - self.U.matrice_liste[j][k] * U_inv[k][i] #previous computed variable                    
-                        z = z/self.U.matrice_liste[j][j]
+                        for k in range(j+1,self.nb_lines):
+                            z = z - self.U.lines_list[j][k] * U_inv[k][i] #previous computed variable                    
+                        z = z/self.U.lines_list[j][j]
                         U_inv[j].append(z)
                     
-                    l = (self.nb_lignes-1) - j  
+                    l = (self.nb_lines-1) - j  
                     if l < i:
                         L_inv[l].append(0)
                     else:
@@ -277,7 +290,7 @@ class Matrice_Carre(Matrice):
                         else:
                             x = 0
                         for k in range(l):
-                            x = x - self.L.matrice_liste[l][k] * L_inv[k][i] #previous computed variable                    
+                            x = x - self.L.lines_list[l][k] * L_inv[k][i] #previous computed variable                    
                         L_inv[l].append(x)
                         
             U_inv = Matrice(U_inv)
@@ -286,23 +299,23 @@ class Matrice_Carre(Matrice):
             return A_inv
         
         else:
-            return None
+            raise ValueError("inverse not defined")
 
     @cached_property
     def diagonalize(self):
-        n = self.nb_lignes
-        if self.est_symetrique:
-            B = Matrice([ligne[:] for ligne in self.matrice_liste])
+        n = self.nb_lines
+        if self.is_symmetric:
+            B = Matrice([ligne[:] for ligne in self.lines_list])
             P = Matrice(identity_maker_func(n))
             rotation_performed = True
             while rotation_performed:
                 rotation_performed = False
                 for i in range(n-1):
                     for j in range(i+1,n):
-                        if abs(B.matrice_liste[i][j]) > 1e-12:
-                            a = B.matrice_liste[i][i]
-                            b = B.matrice_liste[i][j]
-                            d = B.matrice_liste[j][j]
+                        if abs(B.lines_list[i][j]) > 1e-12:
+                            a = B.lines_list[i][i]
+                            b = B.lines_list[i][j]
+                            d = B.lines_list[j][j]
                             if a == d:
                                 theta = pi / 4
                             else:
@@ -314,27 +327,26 @@ class Matrice_Carre(Matrice):
                             P = P * R
                             '''
                             #pour B*R:
-                            rotation_column_func(B.matrice_liste,i,j,cos(theta),sin(theta))
+                            rotation_column_func(B.lines_list,i,j,cos(theta),sin(theta))
                             #pour R.trans * B:
-                            rotation_row_func(B.matrice_liste,i,j,cos(theta),sin(theta))
+                            rotation_row_func(B.lines_list,i,j,cos(theta),sin(theta))
                             
                             #pour P
-                            rotation_column_func(P.matrice_liste,i,j,cos(theta),sin(theta))
+                            rotation_column_func(P.lines_list,i,j,cos(theta),sin(theta))
                         
                             rotation_performed = True
             
             D = B
-            return (D,P)
+            return (D,P) #diagonal and eigen basis
         else:
-            return "matrice might not be diagonalizable"
+            raise NotImplementedError("Matrice might not be diagonalizable")
         
     @cached_property
     def eigenvalues(self):
-        if self.est_symetrique:
+        if self.is_symmetric:
             values = []
-            for i in range(self.nb_lignes):
-                values.append(self.diagonalize[0].matrice_liste[i][i])
-            
+            for i in range(self.nb_lines):
+                values.append(self.diagonalize[0].lines_list[i][i])
             return values
         else:
-            return "eigen values not defined"
+            raise NotImplementedError("Eigenvalues not implemented yet")

@@ -4,6 +4,8 @@ class Scalar:
     def __init__(self,valeur):
         if isinstance(valeur, float) or isinstance(valeur, int):
             self.valeur = valeur
+        else:
+            raise TypeError("A scalar must be an int or float")
     
     def __mul__(self, objet_2):
         from Matrices import Matrice
@@ -14,4 +16,5 @@ class Scalar:
         
         if isinstance(objet_2, Vector):
             return objet_2 * self
-        return "Mult not defined"
+        
+        raise TypeError("Multiplication not defined for these objects")

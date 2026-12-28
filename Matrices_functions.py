@@ -14,7 +14,7 @@ def identity_maker_func(dim): #fait une matrice identiter d'une certaine dimensi
         identity.append(une_ligne)
     return identity
 
-def transposer_func(matrice):
+def transpose_func(matrice):
     matrice_trans = []
     for y in range(len(matrice[0])):
         ligne = []
@@ -111,7 +111,7 @@ def matrice_cof_func(matrice):
 def inverse_func(matrice,determinant):
     if determinant == 0:
         return None
-    adj_A = transposer_func(matrice_cof_func(matrice))
+    adj_A = transpose_func(matrice_cof_func(matrice))
     determinant_factor = 1/determinant
     for i in range(len(matrice)):
         for j in range(len(matrice[0])):
