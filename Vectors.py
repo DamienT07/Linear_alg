@@ -90,14 +90,47 @@ class Vector_Set:
             for j in range(i):
                 vector = vector - projection(new_set[j],vector)
             
-            if vector.norm < 1e-12:
+            if vector.norm <= 1e-12 * self.vector_list[i].norm:
                 new_set.append(Vector([0]*vector.dim))
             else:
                 new_set.append(vector.normalized)
-        
+                
+        new_set_zeros = new_set
         new_set = [u for u in new_set if u.norm != 0]
     
         return Vector_Set(new_set)
+    
+    @cached_property
+    def patched_orthonormal(self):
+        vector_length = len(self.vector_list[0].list)
+        if self.gram_schmidt.cardinality < vector_length:
+            A = [x for x in self.gram_schmidt.vector_list]
+            if A != []:
+                pivots = self.gram_schmidt.make_a_matrice.trans.calc_RREF[1]
+            else:
+                pivots = []
+            
+            total_pivots = []
+            for i in range(vector_length):
+                total_pivots.append(i)
+            
+            for x in pivots:
+                total_pivots.remove(x)
+            
+            for y in total_pivots:
+                e = [0]*vector_length
+                e[y] = 1
+                
+                A.append(Vector(e))
+            
+            return Vector_Set(A).orthonormal
+            
+        else:
+            return self.orthonormal
+    
+    @cached_property
+    def orthonormal(self):
+        return self.gram_schmidt
     
     @cached_property
     def make_a_matrice(self):

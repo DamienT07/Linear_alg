@@ -3,12 +3,14 @@ from functools import cached_property
 from math import atan, pi, cos, sin
 
 from Scalars import Scalar
+from Vectors import Vector_Set, Vector
 from Matrices_functions import (
     identity_maker_func,
     transpose_func,
     rotation_column_func,
     rotation_row_func,
     row_combination_func,
+    row_mult_factork_func,
     row_switch_func
 )
 #not in use: from Matrices_functions import determinant_func, cof_func, matrice_cof_func, inverse_func
@@ -110,6 +112,125 @@ class Matrice:
         raise ValueError("Eigenvalues not defined for rectangular matrices")
     
     @cached_property
+    def is_invertible(self):
+        return False
+    
+    @cached_property
+    def is_triangular(self):
+        return False
+    
+    @cached_property
+    def is_symmetric(self):
+        return False
+    
+    @cached_property
+    def PLU(self):
+        permutation_number = 0
+        P = identity_maker_func(self.nb_lines) #matrice de permutation
+        L = identity_maker_func(self.nb_lines)
+        U = [ligne[:] for ligne in self.lines_list] #on fait une copie car le row reduction modifie directement la liste donner.
+        i = 0 #ligne courrante
+        for t in range(self.nb_columns):
+            if i == self.nb_lines: #si cette condition est vrai, on n'a tout nos pivot.
+                break
+            
+            biggest_possible_pivot = abs(U[i][t])
+            for j in range(i+1,self.nb_lines):
+                if abs(U[j][t]) > biggest_possible_pivot:
+                    biggest_possible_pivot = abs(U[j][t])
+                    biggest_possible_pivot_position = j
+            
+            scale = max(abs(row[t]) for row in self.lines_list)
+
+            if biggest_possible_pivot > 1e-12 * scale:
+                if abs(U[i][t]) == biggest_possible_pivot:
+                    for j in range(i+1,self.nb_lines):
+                        k = -(U[j][t]/U[i][t])
+                        row_combination_func(U,j,i,k)
+                        U[j][t] = 0 #on force 0 pour éviter les erreurs d'arondissement
+                        L[j][i] = -k #on met l'inverse de l'operation sur L
+                else:
+                    row_switch_func(U,i,biggest_possible_pivot_position)
+                    row_switch_func(P,i,biggest_possible_pivot_position) #on ajuste la matrice de permuation
+                    L[i][:i], L[biggest_possible_pivot_position][:i] = L[biggest_possible_pivot_position][:i], L[i][:i]
+                    permutation_number = permutation_number + 1
+                
+                    for j in range(i+1,self.nb_lines):
+                        k = -(U[j][t]/U[i][t]) 
+                        row_combination_func(U,j,i,k)
+                        U[j][t] = 0
+                        L[j][i] = -k
+                i = i + 1
+            else:
+                for j in range(i, self.nb_lines):
+                    U[j][t] = 0 #puisque on les considère tous nul, might as well les wipe
+     
+        return (permutation_number,Matrice(U), Matrice(L), Matrice(P), i)
+    
+    @cached_property
+    def U(self):
+        U = self.PLU[1]
+        return U
+    
+    @cached_property
+    def L(self):
+        L = self.PLU[2]
+        return L
+        
+    @cached_property
+    def P(self):
+        P = self.PLU[3]
+        P.inv = P.trans
+        return P
+    
+    @cached_property
+    def rank(self):
+        return self.PLU[4]
+    
+    @cached_property
+    def nullity(self):
+        return self.nb_columns - self.PLU[4]
+    
+    @cached_property
+    def REF(self):
+        return self.U
+    
+    @cached_property
+    def calc_RREF(self):
+        pivots = [] #r(ow,column) of pivot for each column that has said pivot
+        if self.is_invertible:
+            return (Matrice(identity_maker_func(self.nb_lines)),list(range(self.nb_lines)))
+        else:
+            A = [ligne[:] for ligne in self.REF.lines_list]
+            i = 0
+            for j in range(self.nb_columns):
+                if i == self.nb_lines: #si cette condition est vrai, on n'a tout nos pivot.
+                    break
+                if A[i][j] != 0: #it should be exactly 0 since we corrected it in the LU factorisation
+                    row_mult_factork_func(A, i, 1/A[i][j])
+                    
+                    for k in range(i):
+                        row_combination_func(A,k,i,-A[k][j])
+                    
+                    pivots.append(j)
+                    i = i + 1
+        return (Matrice(A),pivots)
+    
+    @cached_property
+    def RREF(self):
+        return self.calc_RREF[0]
+    
+    '''QR factorisation'''
+    @cached_property
+    def Q(self):
+        V = Vector_Set(self.columns_list)
+        return V.patched_orthonormal.make_a_matrice
+    
+    @cached_property
+    def R(self):
+        return self.Q.trans*self
+    
+    @cached_property
     def trans(self):
         resultat = Matrice(transpose_func(self.lines_list))
         resultat.trans = self
@@ -144,10 +265,10 @@ class Matrice_Carre(Matrice):
     
     @cached_property
     def is_invertible(self):
-        if abs(self.det) < 1e-14:
-            return False
-        else:
+        if self.rank == self.nb_columns:
             return True
+        else:
+            return False
     
     @cached_property
     def is_triangular(self):
@@ -198,63 +319,8 @@ class Matrice_Carre(Matrice):
                 return (self.inv)**(-n) #c'est juste (A-1)^n
             else:
                 raise ValueError("inverse not defined")
-            
-    '''
-    Factorisation LU, on fait un attribue L et U. Le U devient simplement le row reduction. P est orthogonal et la matrice de permulation. souvant P = I
-    Pour l'instant, juste definie pour matrice carrée...
-    '''
-    @cached_property
-    def PLU(self):
-        permutation_number = 0
-        P = identity_maker_func(self.nb_lines) #matrice de permutation
-        L = identity_maker_func(self.nb_lines)
-        U = [ligne[:] for ligne in self.lines_list] #on fait une copie car le row reduction modifie directement la liste donner.
-        for i in range(len(U)):
-            biggest_pivot = abs(U[i][i])
-            for j in range(i+1,len(U)):
-                if abs(U[j][i]) > biggest_pivot:
-                    biggest_pivot = abs(U[j][i])
-                    biggest_pivot_position = j
-            
-            if biggest_pivot == 0:
-                continue
-            
-            if abs(U[i][i]) == biggest_pivot:
-                for j in range(i+1,len(U)):
-                    k = -(U[j][i]/U[i][i]) #U[i][i] on a la colonne i car le pivot est a la même colonne que ligne
-                    row_combination_func(U,j,i,k)
-                    U[j][i] = 0 #on force 0 pour éviter les erreurs d'arondissement
-                    L[j][i] = -k #on met l'inverse de l'operation sur L
-            else:
-                row_switch_func(U,i,biggest_pivot_position)
-                row_switch_func(P,i,biggest_pivot_position) #on ajuste la matrice de permuation
-                L[i][:i], L[biggest_pivot_position][:i] = L[biggest_pivot_position][:i], L[i][:i]
-                permutation_number = permutation_number + 1
-            
-                for j in range(i+1,len(U)):
-                    k = -(U[j][i]/U[i][i]) #U[i][i] on a la colonne i car le pivot est a la même colonne que ligne
-                    row_combination_func(U,j,i,k)
-                    U[j][i] = 0
-                    L[j][i] = -k
-                #si rien se passe la colonne n'a pas de pivots et le determinant est nul
-        return (permutation_number,Matrice(U), Matrice(L), Matrice(P))
         
-    @cached_property
-    def U(self):
-        U = self.PLU[1]
-        return U
-    
-    @cached_property
-    def L(self):
-        L = self.PLU[2]
-        return L
         
-    @cached_property
-    def P(self):
-        P = self.PLU[3]
-        P.inv = P.trans
-        return P
-    
     @cached_property
     def inv(self):
         ''' Ancien prog avec matrice matrice adjointe

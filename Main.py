@@ -3,12 +3,9 @@ from Vectors import Vector, Vector_Set
 from Matrices import Matrice, Matrice_Carre
 '''
 To do:
-fix is_invertible by pivot analysis
 QR decomp and eigen vectors (see black notebook)
 Add checkers to make sure that when a matrice of vector_set is made, all lines and vectors are the same size
 '''
-
-   
 
 Z = Matrice([
     [ 4,  2, -3,  7,  1, -5,  8,  3, -2,  6],
@@ -29,14 +26,11 @@ B = Matrice([ #det = 0
     [-1, 1, 0,  4],
     [ 3, 1, 4,  2]
 ])
-A = Matrice([
-    [ 1, 2, -1,  3],
-    [ 2, 3,  1,  4],
-    [-1, 1,  4,  2],
-    [ 3, 1,  2, -2]
-])
+V = Vector_Set(B.columns_list)
 
-print(Z.det)
+print(B.Q)
+print(B.R)
+
 
 '''Test de vitesse
 from random import Random
