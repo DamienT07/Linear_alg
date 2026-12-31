@@ -87,8 +87,9 @@ class Vector_Set:
         new_set = []
         for i in range(self.cardinality):
             vector = self.vector_list[i]
-            for j in range(i):
-                vector = vector - projection(new_set[j],vector)
+            for _ in range(2):
+                for j in range(i):
+                    vector = vector - projection(new_set[j], vector)
             
             if vector.norm <= 1e-12 * self.vector_list[i].norm:
                 new_set.append(Vector([0]*vector.dim))

@@ -7,7 +7,7 @@ QR decomp and eigen vectors (see black notebook)
 Add checkers to make sure that when a matrice of vector_set is made, all lines and vectors are the same size
 '''
 
-Z = Matrice([
+Z = Matrice([ #matrice sym
     [ 4,  2, -3,  7,  1, -5,  8,  3, -2,  6],
     [ 2,  9,  5, -4,  6,  3, -1,  7,  8, -3],
     [-3,  5,  2,  8, -7,  4,  6, -2,  3,  1],
@@ -26,10 +26,16 @@ B = Matrice([ #det = 0
     [-1, 1, 0,  4],
     [ 3, 1, 4,  2]
 ])
-V = Vector_Set(B.columns_list)
 
-print(B.Q)
-print(B.R)
+A = Matrice([ #matrice schur
+    [ 3, -4,  2,  7, -1],
+    [ 4,  3,  5, -2,  8],
+    [ 0,  0,  6,  3,  1],
+    [ 0,  0,  0, -2,  5],
+    [ 0,  0,  0, -5, -2]
+])
+
+print(Z.schur)
 
 
 '''Test de vitesse
