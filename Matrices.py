@@ -221,6 +221,44 @@ class Matrice:
     def RREF(self):
         return self.calc_RREF[0]
     
+    @cached_property
+    def kernel(self):
+        pivots = self.calc_RREF[1]
+        liste_temp = [i for i in range(self.nb_columns)]
+        not_pivot = [x for x in liste_temp if x not in set(pivots)]
+        A = [ligne[:] for ligne in self.RREF.rows]
+        ker_dim = self.nb_columns - len(pivots)
+        kernel = []
+        
+        if ker_dim == 0:
+            return Vector_Set([[0]*self.nb_columns])
+        
+        else:
+            for j in range(len(not_pivot)):
+                liste_vecteur = self.RREF.column(not_pivot[j])
+                free_var_column = []
+                for x in liste_vecteur:
+                    if x != 0:
+                        free_var_column.append(-x)
+                    else:
+                        free_var_column.append(x)
+                
+                for k in range(len(not_pivot)):
+                    if k == j:
+                        free_var_column.insert(not_pivot[k],1)
+                    else:
+                        free_var_column.insert(not_pivot[k],0)
+               
+                
+                kernel.append(free_var_column)
+            
+            kernel.reverse()
+            return Vector_Set(kernel)
+                    
+            
+        
+        
+    
     '''QR factorisation'''
     @cached_property
     def Q(self):
@@ -371,48 +409,11 @@ class Matrice_Carre(Matrice):
         else:
             raise ValueError("inverse not defined")
 
-    @cached_property
-    def diagonalize(self):
-        n = self.nb_rows
-        if self.is_symmetric:
-            B = Matrice([ligne[:] for ligne in self.rows])
-            P = Matrice(identity_maker_func(n))
-            rotation_performed = True
-            while rotation_performed:
-                rotation_performed = False
-                for i in range(n-1):
-                    for j in range(i+1,n):
-                        if abs(B.rows[i][j]) > 1e-12:
-                            a = B.rows[i][i]
-                            b = B.rows[i][j]
-                            d = B.rows[j][j]
-                            if a == d:
-                                theta = pi / 4
-                            else:
-                                theta = 0.5 * atan(2*b/(a-d))
-                                
-                            '''c'est ça que on veut faire, mais vue que l'operation est simple on fait un changement de colonnes
-                            R = Matrice(rotation_matrix_func(n, i, j, theta))
-                            B = R.trans * B * R
-                            P = P * R
-                            '''
-                            #pour B*R:
-                            rotation_column_func(B.rows,i,j,cos(theta),sin(theta))
-                            #pour R.trans * B:
-                            rotation_row_func(B.rows,i,j,cos(theta),sin(theta))
-                            
-                            #pour P
-                            rotation_column_func(P.rows,i,j,cos(theta),sin(theta))
-                        
-                            rotation_performed = True
-            
-            D = B
-            return (D,P) #diagonal and eigen basis
-        else:
-            raise NotImplementedError("Matrice might not be diagonalizable")
     
     @cached_property
     def is_schur(self):
+        if self.dim == (1,1):
+            return True
         schur = False
         last_sub_triangle_not_zero = False
         bad_col = False
@@ -453,28 +454,38 @@ class Matrice_Carre(Matrice):
         return schur
     
     @cached_property
-    def schur(self):
+    def schur(self):        
         Ak = self
         I = Matrice(identity_maker_func(self.nb_rows))
-        while not Ak.is_schur:
+        iterations = 0
+        max_iterations = max(2000, 200 * self.nb_rows)
+        while not Ak.is_schur and iterations < max_iterations:
+            iterations = iterations + 1
+            
             shift = Scalar(Ak.rows[-1][-1])
             Ak = Ak - (shift * I)
             Ak = Ak.R * Ak.Q + shift * I
+            
+        
+        if iterations >= max_iterations:
+            raise RuntimeError(f"QR algorithm failed to converge after {iterations} iterations.")
             
         return Ak
     
     @cached_property
     def deflation(self):
+        '''retourne une defalted matrice si une valeur propre est isoler'''
         deflated = [ligne[:] for ligne in self.rows]
         eigenvalues = []
+        deflation = False
         
         scale1 = max(abs(col[-1]) for col in self.columns)
         scale2 = max(abs(col[-2]) for col in self.columns)
         
-        single_eigen_value = all(abs(self.rows[-1][j]) < 1e-12*scale1 for j in range(self.nb_columns - 1))
+        single_eigen_value = all(abs(self.rows[-1][j]) <= 1e-12*scale1 for j in range(self.nb_columns - 1))
         
-        double_eigen_value_row1 = all(abs(self.rows[-1][j]) < 1e-12*scale1 for j in range(self.nb_columns - 2))
-        double_eigen_value_row2 = all(abs(self.rows[-2][j]) < 1e-12*scale2 for j in range(self.nb_columns - 2))
+        double_eigen_value_row1 = all(abs(self.rows[-1][j]) <= 1e-12*scale1 for j in range(self.nb_columns - 2))
+        double_eigen_value_row2 = all(abs(self.rows[-2][j]) <= 1e-12*scale2 for j in range(self.nb_columns - 2))
         
         double_eigen_value = double_eigen_value_row1 and double_eigen_value_row2
         
@@ -484,6 +495,8 @@ class Matrice_Carre(Matrice):
         d = self.rows[-1][-1]
         
         if single_eigen_value:
+            deflation = True
+            
             eigenvalues.append(deflated[-1][-1])
             for i in range(self.nb_rows):
                 deflated[i].pop(-1)
@@ -491,6 +504,7 @@ class Matrice_Carre(Matrice):
         
         
         elif ((a-d)**2 + 4*b*c) < 0 and double_eigen_value:
+            deflation = True
 
             A = Matrice([[a,b],[c,d]])
             for x in A.eigenvalues:
@@ -501,7 +515,48 @@ class Matrice_Carre(Matrice):
             deflated.pop(-1)
             deflated.pop(-1)
         
-        return (Matrice(deflated),eigenvalues)
+        return (Matrice(deflated),eigenvalues, deflation)
+    
+    @cached_property
+    def jacobi(self):
+        n = self.nb_rows
+        if self.is_symmetric:
+            B = Matrice([ligne[:] for ligne in self.rows])
+            P = Matrice(identity_maker_func(n))
+            rotation_performed = True
+            while rotation_performed:
+                rotation_performed = False
+                for i in range(n-1):
+                    for j in range(i+1,n):
+                        if abs(B.rows[i][j]) > 1e-12:
+                            a = B.rows[i][i]
+                            b = B.rows[i][j]
+                            d = B.rows[j][j]
+                            if a == d:
+                                theta = pi / 4
+                            else:
+                                theta = 0.5 * atan(2*b/(a-d))
+                                
+                            '''c'est ça que on veut faire, mais vue que l'operation est simple on fait un changement de colonnes
+                            R = Matrice(rotation_matrix_func(n, i, j, theta))
+                            B = R.trans * B * R
+                            P = P * R
+                            '''
+                            #pour B*R:
+                            rotation_column_func(B.rows,i,j,cos(theta),sin(theta))
+                            #pour R.trans * B:
+                            rotation_row_func(B.rows,i,j,cos(theta),sin(theta))
+                            
+                            #pour P
+                            rotation_column_func(P.rows,i,j,cos(theta),sin(theta))
+                        
+                            rotation_performed = True
+            
+            D = B
+            return (D,P) #diagonal and eigen basis
+        else:
+            raise TypeError("Jacobi algorithm does not work on this matrix")
+        
             
     @cached_property
     def eigenvalues(self):
@@ -525,7 +580,11 @@ class Matrice_Carre(Matrice):
         else:
             eigenvalues = []
             Ak = self
-            while Ak.dim != (1,1) and Ak.dim != (2,2):
+            iterations = 0
+            max_interations = 500
+            while Ak.dim != (1,1) and Ak.dim != (2,2) and iterations < max_interations:
+                iterations = iterations + 1
+                
                 I = Matrice(identity_maker_func(Ak.nb_rows))
                 shift = Scalar(Ak.rows[-1][-1])
                 Ak = Ak - (shift * I)
@@ -533,7 +592,12 @@ class Matrice_Carre(Matrice):
                 
                 for x in Ak.deflation[1]:
                     eigenvalues.append(x)
+                    
+                if Ak.deflation[2]:
+                    iterations = 0
+                    
                 Ak = Ak.deflation[0]
+            
             
             if Ak.dim == (1,1):
                 eigenvalues.append(Ak.rows[0][0])
@@ -541,7 +605,18 @@ class Matrice_Carre(Matrice):
             elif Ak.dim == (2,2):
                 eigenvalues.extend(Ak.eigenvalues)
             
+            elif iterations >= max_interations:
+                raise RuntimeError(f"QR algorithm failed to converge after {iterations} iterations without deflation.")
+                
+            
             return eigenvalues
+    
+    @cached_property
+    def diagonalize(self):
+        if self.is_symmetric:
+            return self.jacobi
+        else:
+            raise NotImplementedError("Matrice might not be diagonalizable")
             
             
             

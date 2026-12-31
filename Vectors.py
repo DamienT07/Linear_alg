@@ -147,7 +147,7 @@ class Vector_Set:
     
     def __repr__(self):
         ligne_string = ""
-        for ligne in self.make_a_matrice.lines_list:
+        for ligne in self.make_a_matrice.rows:
             ligne_string = ligne_string + "("
             for element in ligne:
                 ligne_string = ligne_string + f"{element:8.2f})("

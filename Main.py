@@ -2,8 +2,12 @@ from Scalars import Scalar
 from Vectors import Vector, Vector_Set
 from Matrices import Matrice, Matrice_Carre
 '''
-To do:
-QR decomp and eigen vectors (see black notebook)
+To do: (avec ordre de prioriter)
+eigen vectors, spaces, diagonalizability (see black notebook)
+higher power matrices
+Wilkinson shift pour les matrices symétriques
+shifts exceptionnels
+schur with deflation
 Add checkers to make sure that when a matrice of vector_set is made, all lines and vectors are the same size
 '''
 
@@ -35,9 +39,21 @@ A = Matrice([ #matrice schur
     [ 0,  0,  0, -5, -2]
 ])
 
-D = Matrice([[-2,5],[-5,-2]])
 
-print(Z.eigenvalues)
+C = Matrice([
+    [1,0,1,0],
+    [0,1,1,0],
+    [0,0,0,1]
+    ])
+
+D = Matrice([
+    [1,1,0,1,0],
+    [0,0,1,1,0],
+    [0,0,0,0,1]
+    ])
+
+print(D.kernel)
+
 
 
 '''Test de vitesse
