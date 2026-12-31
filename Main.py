@@ -35,7 +35,9 @@ A = Matrice([ #matrice schur
     [ 0,  0,  0, -5, -2]
 ])
 
-print(Z.schur)
+D = Matrice([[-2,5],[-5,-2]])
+
+print(Z.eigenvalues)
 
 
 '''Test de vitesse

@@ -1,6 +1,7 @@
 '''Matrices'''
 from functools import cached_property
 from math import atan, pi, cos, sin
+from cmath import sqrt
 
 from Scalars import Scalar
 from Vectors import Vector_Set, Vector
@@ -452,11 +453,6 @@ class Matrice_Carre(Matrice):
         return schur
     
     @cached_property
-    def deflation(self):
-        pass
-        
-    
-    @cached_property
     def schur(self):
         Ak = self
         I = Matrice(identity_maker_func(self.nb_rows))
@@ -466,18 +462,87 @@ class Matrice_Carre(Matrice):
             Ak = Ak.R * Ak.Q + shift * I
             
         return Ak
-            
+    
+    @cached_property
+    def deflation(self):
+        deflated = [ligne[:] for ligne in self.rows]
+        eigenvalues = []
         
+        scale1 = max(abs(col[-1]) for col in self.columns)
+        scale2 = max(abs(col[-2]) for col in self.columns)
+        
+        single_eigen_value = all(abs(self.rows[-1][j]) < 1e-12*scale1 for j in range(self.nb_columns - 1))
+        
+        double_eigen_value_row1 = all(abs(self.rows[-1][j]) < 1e-12*scale1 for j in range(self.nb_columns - 2))
+        double_eigen_value_row2 = all(abs(self.rows[-2][j]) < 1e-12*scale2 for j in range(self.nb_columns - 2))
+        
+        double_eigen_value = double_eigen_value_row1 and double_eigen_value_row2
+        
+        a = self.rows[-2][-2]
+        b = self.rows[-2][-1]
+        c = self.rows[-1][-2]
+        d = self.rows[-1][-1]
+        
+        if single_eigen_value:
+            eigenvalues.append(deflated[-1][-1])
+            for i in range(self.nb_rows):
+                deflated[i].pop(-1)
+            deflated.pop(-1)
+        
+        
+        elif ((a-d)**2 + 4*b*c) < 0 and double_eigen_value:
+
+            A = Matrice([[a,b],[c,d]])
+            for x in A.eigenvalues:
+                eigenvalues.append(x)
+            for i in range(self.nb_rows):
+                deflated[i].pop(-1)
+                deflated[i].pop(-1)
+            deflated.pop(-1)
+            deflated.pop(-1)
+        
+        return (Matrice(deflated),eigenvalues)
+            
     @cached_property
     def eigenvalues(self):
         if self.dim == (2,2):
-            pass
+            a = self.rows[0][0]
+            b = self.rows[0][1]
+            c = self.rows[1][0]
+            d = self.rows[1][1]
+            delta = (a-d)**2 + 4*b*c
+
+            lambda1 = (a+d + sqrt(delta))/2
+            lambda2 = (a+d - sqrt(delta))/2
+            return [lambda1,lambda2]
             
         elif self.is_symmetric:
             values = []
             for i in range(self.nb_rows):
                 values.append(self.diagonalize[0].rows[i][i])
             return values
+        
         else:
-            pass
+            eigenvalues = []
+            Ak = self
+            while Ak.dim != (1,1) and Ak.dim != (2,2):
+                I = Matrice(identity_maker_func(Ak.nb_rows))
+                shift = Scalar(Ak.rows[-1][-1])
+                Ak = Ak - (shift * I)
+                Ak = Ak.R * Ak.Q + shift * I
+                
+                for x in Ak.deflation[1]:
+                    eigenvalues.append(x)
+                Ak = Ak.deflation[0]
+            
+            if Ak.dim == (1,1):
+                eigenvalues.append(Ak.rows[0][0])
+                
+            elif Ak.dim == (2,2):
+                eigenvalues.extend(Ak.eigenvalues)
+            
+            return eigenvalues
+            
+            
+            
            
