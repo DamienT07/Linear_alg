@@ -52,7 +52,9 @@ D = Matrice([
     [0,0,0,0,1]
     ])
 
-print(D.kernel)
+V = Vector([1,2,3])
+
+print(3*V)
 
 
 

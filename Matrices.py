@@ -63,13 +63,13 @@ class Matrice:
         return self * Scalar(-1)
     
     def __mul__(self,objet_2):
-        if isinstance(objet_2, Scalar):
+        if isinstance(objet_2, float) or isinstance(objet_2, int) or isinstance(objet_2, complex):
             matrice_add = []
             
             for i in range(self.nb_rows):
                 ligne_temp = []
                 for j in range(self.nb_columns):
-                    ligne_temp.append(self.rows[i][j] * objet_2.valeur)
+                    ligne_temp.append(self.rows[i][j] * objet_2)
                 matrice_add.append(ligne_temp)
                 
             return Matrice(matrice_add)
@@ -95,6 +95,9 @@ class Matrice:
                 raise ValueError("Matrices need to have compatible dimension.")
         else:
             raise TypeError("Multiplication not defined for these objects")
+    
+    def __rmul__(self,objet_2):
+        return self * objet_2
     
     def __pow__(self,n):
         raise TypeError("Powers not defined for this object")
@@ -231,11 +234,11 @@ class Matrice:
         kernel = []
         
         if ker_dim == 0:
-            return Vector_Set([[0]*self.nb_columns])
+            return Vector_Set([])
         
         else:
             for j in range(len(not_pivot)):
-                liste_vecteur = self.RREF.column(not_pivot[j])
+                liste_vecteur = self.RREF.column(not_pivot[j])[:len(pivots)]
                 free_var_column = []
                 for x in liste_vecteur:
                     if x != 0:
@@ -254,9 +257,6 @@ class Matrice:
             
             kernel.reverse()
             return Vector_Set(kernel)
-                    
-            
-        
         
     
     '''QR factorisation'''

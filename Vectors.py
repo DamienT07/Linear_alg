@@ -18,13 +18,16 @@ class Vector:
             else:
                 raise TypeError("Vectors need to be same size")
             
-        if isinstance(objet_2, Scalar):
+        if isinstance(objet_2, float) or isinstance(objet_2, int) or isinstance(objet_2, complex):
             liste = []
             for i in range(len(self.list)):
-                liste.append(self.list[i] * objet_2.valeur)
+                liste.append(self.list[i] * objet_2)
             return Vector(liste)
         
         raise TypeError("Multiplication not defined for these objects")
+    
+    def __rmul__(self,objet_2):
+        return self * objet_2
     
     def __add__(self,objet_2):
         if isinstance(objet_2, Vector):
@@ -61,10 +64,7 @@ class Vector:
         return Vector(liste)
     
     def __repr__(self):
-        liste = []
-        for x in self.list:
-            liste.append(float(round(x,2)))
-        return str(tuple(liste))
+        return repr(Vector_Set([self]))
 
 class Vector_Set:
     '''Reçoit une liste de colonne, fait des vecteurs'''
