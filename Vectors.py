@@ -1,7 +1,6 @@
 '''Vectors'''
 from functools import cached_property
 from math import sqrt
-from Scalars import Scalar
 
 class Vector:
     def __init__(self,liste):
@@ -13,7 +12,7 @@ class Vector:
             if len(self.list) == len(objet_2.list):
                 liste = []
                 for i in range(len(self.list)):
-                    liste.append(self.list[i] * objet_2.list[i])
+                    liste.append(self.list[i] * objet_2.list[i].conjugate())
                 return sum(liste)
             else:
                 raise TypeError("Vectors need to be same size")
@@ -42,17 +41,14 @@ class Vector:
             raise TypeError("Addition not defined for these objects")
     
     def __sub__(self, objet_2):
-        return self + objet_2 * Scalar(-1)
+        return self + objet_2 * (-1)
     
     def __neg__(self):
-        return self * Scalar(-1)
+        return self * (-1)
             
     @cached_property
     def norm(self):
-        somme = 0
-        for x in self.list:
-            somme = somme + x**2
-        return sqrt(somme)
+        return sqrt(sum(abs(x)**2 for x in self.list))
     
     @cached_property
     def normalized(self):
@@ -147,6 +143,8 @@ class Vector_Set:
     
     def __repr__(self):
         ligne_string = ""
+        if self.cardinality == 0:
+            return "{0}"
         for ligne in self.make_a_matrice.rows:
             ligne_string = ligne_string + "("
             for element in ligne:
@@ -166,4 +164,4 @@ def projection(a,b):
         return Vector([0]*a.dim)
     
     else:
-        return a * Scalar((a*b)/(a*a))
+        return a * ((b*a)/(a*a))

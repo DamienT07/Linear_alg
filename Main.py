@@ -1,9 +1,9 @@
-from Scalars import Scalar
-from Vectors import Vector, Vector_Set
+from Vectors import Vector, Vector_Set, projection
 from Matrices import Matrice, Matrice_Carre
 '''
 To do: (avec ordre de prioriter)
-eigen vectors, spaces, diagonalizability (see black notebook)
+scale and error for PLU
+diagonalizability (see black notebook)
 higher power matrices
 Wilkinson shift pour les matrices symétriques
 shifts exceptionnels
@@ -54,7 +54,10 @@ D = Matrice([
 
 V = Vector([1,2,3])
 
-print(3*V)
+v = Vector([1, 1j])
+w = Vector([3, 8j])
+
+print(Z.eigenspaces)
 
 
 

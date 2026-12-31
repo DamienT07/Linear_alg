@@ -1,9 +1,8 @@
 '''Matrices'''
 from functools import cached_property
 from math import atan, pi, cos, sin
-from cmath import sqrt
+from cmath import sqrt, isclose
 
-from Scalars import Scalar
 from Vectors import Vector_Set, Vector
 from Matrices_functions import (
     identity_maker_func,
@@ -24,6 +23,7 @@ class Matrice:
         return super().__new__(cls)
     
     def __init__(self,liste):
+        self.tolerence = None
         self.rows = liste
         self.nb_rows = len(liste)
         self.nb_columns = len(liste[0])
@@ -57,10 +57,10 @@ class Matrice:
             raise TypeError("Addition not defined for these objects")
     
     def __sub__(self, matrice2):
-        return self + matrice2 * Scalar(-1)
+        return self + matrice2 * (-1)
     
     def __neg__(self):
-        return self * Scalar(-1)
+        return self * (-1)
     
     def __mul__(self,objet_2):
         if isinstance(objet_2, float) or isinstance(objet_2, int) or isinstance(objet_2, complex):
@@ -144,9 +144,14 @@ class Matrice:
                     biggest_possible_pivot = abs(U[j][t])
                     biggest_possible_pivot_position = j
             
-            scale = max(abs(row[t]) for row in self.rows)
+            if self.tolerence is None:
+                scale = max(abs(row[t]) for row in self.rows)
+                threshold = 1e-12 * scale
+            else:
+                threshold = self.tolerence
 
-            if biggest_possible_pivot > 1e-12 * scale:
+
+            if biggest_possible_pivot > threshold:
                 if abs(U[i][t]) == biggest_possible_pivot:
                     for j in range(i+1,self.nb_rows):
                         k = -(U[j][t]/U[i][t])
@@ -201,6 +206,7 @@ class Matrice:
     
     @cached_property
     def calc_RREF(self):
+        tolerence = 1e-12
         pivots = [] #r(ow,column) of pivot for each column that has said pivot
         if self.is_invertible:
             return (Matrice(identity_maker_func(self.nb_rows)),list(range(self.nb_rows)))
@@ -285,12 +291,6 @@ class Matrice:
         return ligne_string
     
 class Matrice_Carre(Matrice):
-    def __init__(self,liste):
-        self.rows = liste
-        self.nb_rows = len(liste)
-        self.nb_columns = self.nb_rows
-        self.dim = (self.nb_rows, self.nb_columns)
-    
     @cached_property
     def det(self):
         if self.is_triangular:
@@ -462,7 +462,7 @@ class Matrice_Carre(Matrice):
         while not Ak.is_schur and iterations < max_iterations:
             iterations = iterations + 1
             
-            shift = Scalar(Ak.rows[-1][-1])
+            shift = Ak.rows[-1][-1]
             Ak = Ak - (shift * I)
             Ak = Ak.R * Ak.Q + shift * I
             
@@ -519,6 +519,7 @@ class Matrice_Carre(Matrice):
     
     @cached_property
     def jacobi(self):
+        scale = max(abs(y) for row in self.rows for y in row)
         n = self.nb_rows
         if self.is_symmetric:
             B = Matrice([ligne[:] for ligne in self.rows])
@@ -528,7 +529,7 @@ class Matrice_Carre(Matrice):
                 rotation_performed = False
                 for i in range(n-1):
                     for j in range(i+1,n):
-                        if abs(B.rows[i][j]) > 1e-12:
+                        if abs(B.rows[i][j]) > 1e-12*scale:
                             a = B.rows[i][i]
                             b = B.rows[i][j]
                             d = B.rows[j][j]
@@ -560,6 +561,7 @@ class Matrice_Carre(Matrice):
             
     @cached_property
     def eigenvalues(self):
+        eigenvalues = []
         if self.dim == (2,2):
             a = self.rows[0][0]
             b = self.rows[0][1]
@@ -569,16 +571,14 @@ class Matrice_Carre(Matrice):
 
             lambda1 = (a+d + sqrt(delta))/2
             lambda2 = (a+d - sqrt(delta))/2
-            return [lambda1,lambda2]
+            eigenvalues.append(lambda1)
+            eigenvalues.append(lambda2)
             
         elif self.is_symmetric:
-            values = []
             for i in range(self.nb_rows):
-                values.append(self.diagonalize[0].rows[i][i])
-            return values
+                eigenvalues.append(self.diagonalize[0].rows[i][i])
         
         else:
-            eigenvalues = []
             Ak = self
             iterations = 0
             max_interations = 500
@@ -586,7 +586,7 @@ class Matrice_Carre(Matrice):
                 iterations = iterations + 1
                 
                 I = Matrice(identity_maker_func(Ak.nb_rows))
-                shift = Scalar(Ak.rows[-1][-1])
+                shift = Ak.rows[-1][-1]
                 Ak = Ak - (shift * I)
                 Ak = Ak.R * Ak.Q + shift * I
                 
@@ -607,10 +607,38 @@ class Matrice_Carre(Matrice):
             
             elif iterations >= max_interations:
                 raise RuntimeError(f"QR algorithm failed to converge after {iterations} iterations without deflation.")
-                
             
-            return eigenvalues
+        '''tolerence'''
+        tol = 1e-8
+        scale = max(abs(y) for row in self.rows for y in row)
+        for i in range(len(eigenvalues)):
+            x = eigenvalues[i]
+            for j in range(i+1,len(eigenvalues)):
+                y = eigenvalues[j]
+                if isclose(x, y, rel_tol=tol, abs_tol=tol*scale):
+                    eigenvalues[j] = eigenvalues[i]
+                        
+        return eigenvalues
     
+    @cached_property
+    def eigenspaces(self):
+        scale = max(abs(y) for row in self.rows for y in row)
+        tolerence = 1e-8
+        eigenspaces = []
+        checked_values = []
+        I = Matrice(identity_maker_func(self.nb_rows))
+        for x in self.eigenvalues:
+            if x not in checked_values:
+                A = self-(x*I)
+                A.tolerence = tolerence * scale
+                lamda_basis = (x, A.kernel)
+                eigenspaces.append(lamda_basis)
+                    
+            checked_values.append(x)
+        
+        return eigenspaces
+
+            
     @cached_property
     def diagonalize(self):
         if self.is_symmetric:
@@ -618,6 +646,3 @@ class Matrice_Carre(Matrice):
         else:
             raise NotImplementedError("Matrice might not be diagonalizable")
             
-            
-            
-           
